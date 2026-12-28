@@ -36,8 +36,8 @@ export function openSupabaseStore(
   function urlFor(key: string) {
     const url = new URL(base);
     url.searchParams.set("namespace", "eq." + namespace);
-    // Quote PostgREST filter values; JSON escaping handles embedded quotes and slashes.
-    url.searchParams.set("key", "eq." + JSON.stringify(key));
+    // URLSearchParams encodes the literal equality filter; quoting it would match quote characters.
+    url.searchParams.set("key", "eq." + key);
     return url;
   }
   async function request(url: URL, init: RequestInit = {}) {

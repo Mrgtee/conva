@@ -19,7 +19,7 @@ test("hosted store coordinates independent clients and preserves JSON serializat
     const url = new URL(String(input));
     const ns = url.searchParams.get("namespace")?.slice(3);
     const keyFilter = url.searchParams.get("key")?.slice(3);
-    const key = keyFilter ? JSON.parse(keyFilter) : undefined;
+    const key = keyFilter ?? undefined;
     const id = ns + ":" + key;
     if (init?.method === "POST") {
       const row = JSON.parse(String(init.body)) as Row;
