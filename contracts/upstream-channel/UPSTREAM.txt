@@ -1,0 +1,3 @@
+https://github.com/stellar-experimental/one-way-channel
+25dea1b303495a7a4184af7605bbb7671ff08da6
+Apache-2.0; upstream source unmodified.

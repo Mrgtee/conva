@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.log
+.DS_Store
+
+*.tsbuildinfo
+next-env.d.ts
+
+contracts/upstream-channel/target/

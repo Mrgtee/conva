@@ -1,0 +1,50 @@
+{
+  "name": "conva",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "format": "prettier --write app src tests scripts",
+    "format:check": "prettier --check app src tests scripts",
+    "api": "node --experimental-strip-types scripts/api.ts",
+    "demo": "node scripts/demo.mjs",
+    "test:ui": "node scripts/test-ui.mjs",
+    "local": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@fastify/websocket": "11.3.8",
+    "@stellar/mpp": "0.7.1",
+    "@stellar/stellar-sdk": "16.4.1",
+    "fastify": "5.12.10",
+    "mppx": "0.6.29",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "viem": "2.51.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@stellar/mpp": {
+      "@stellar/stellar-sdk": "$@stellar/stellar-sdk"
+    },
+    "axios": "1.23.0",
+    "ws": "$ws"
+  }
+}
