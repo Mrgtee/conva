@@ -12,10 +12,9 @@ export type PreparedSegment = {
   id: string;
   clipId: string;
   version: string;
-} & (
-  { pricingMode: "metered"; durationMs: number } | { pricingMode: "fixed-demo" }
-);
-export const FIXED_DEMO_UNITS = 10000n;
+  pricingMode: "metered";
+  durationMs: number;
+};
 type Accepted = {
   segment: PreparedSegment;
   amount: string;
@@ -69,8 +68,8 @@ export function createProvider(
       !/^[a-zA-Z0-9_-]{1,128}$/.test(segment.id) ||
       !segment.clipId ||
       !segment.version ||
-      (segment.pricingMode !== "fixed-demo" &&
-        (segment.pricingMode !== "metered" || segment.durationMs <= 0))
+      segment.pricingMode !== "metered" ||
+      segment.durationMs <= 0
     )
       return bad(400, "Invalid prepared segment");
     const state = ((await store.get(stateKey)) as State | null) ?? emptyState();
@@ -91,28 +90,19 @@ export function createProvider(
     }
     let quote;
     try {
-      if (segment.pricingMode === "fixed-demo") {
-        const nextCumulativeUnits = BigInt(state.total) + FIXED_DEMO_UNITS;
-        if (nextCumulativeUnits > policy.capUnits)
-          throw new Error("Budget exceeded");
-        quote = { units: FIXED_DEMO_UNITS, nextCumulativeUnits };
-      } else
-        quote = quoteSupportedSegment(
-          segment.durationMs,
-          BigInt(state.total),
-          policy.capUnits,
-          true,
-        );
+      quote = quoteSupportedSegment(
+        segment.durationMs,
+        BigInt(state.total),
+        policy.capUnits,
+        true,
+      );
     } catch {
       return bad(409, "Budget exhausted or invalid quote");
     }
     const handle = mpp.channel({
       amount: formatUsdc(quote.units),
       externalId: segment.id,
-      description:
-        segment.pricingMode === "fixed-demo"
-          ? `Conva founder-only developer fixture ${segment.id}`
-          : `Conva signed segment ${segment.id}`,
+      description: `Conva signed segment ${segment.id}`,
     });
     const header = request.headers.get("authorization");
     if (!header) {

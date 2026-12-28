@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Keep a local demo run from rewriting project instructions or initiating an
-  // interactive dependency upgrade. Updates are reviewed and tested separately.
+  // Keep builds reproducible by disabling automatic source and dependency changes.
   agentRules: false,
   experimental: { agentUpgrade: false },
 };

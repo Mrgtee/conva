@@ -4,14 +4,9 @@ import WebSocket from "ws";
 import { timingSafeEqual } from "node:crypto";
 import { createSignStream } from "../signs/signstream.ts";
 import { createLiveService } from "../stellar/live.ts";
-import { interpretPreview } from "../signs/interpret.ts";
-import { clips } from "../signs/catalogue.ts";
+import { interpretReference } from "../signs/interpret.ts";
 import { createUtteranceAssembler } from "../speech/utterance.ts";
-import {
-  createProvider,
-  type PreparedSegment,
-  FIXED_DEMO_UNITS,
-} from "../stellar/provider.ts";
+import { createProvider } from "../stellar/provider.ts";
 import { openAtomicStore } from "../stellar/store.ts";
 import {
   inspectFundedChannel,
@@ -31,7 +26,6 @@ export type ApiConfig = {
     maxRequests: number;
   };
 };
-export const DEMO_IDS = ["one", "two", "three"] as const;
 function authenticated(input: unknown, expected: string | undefined) {
   if (typeof input !== "string" || !expected || expected.length < 32)
     return false;
@@ -50,9 +44,11 @@ export async function buildApi(config: ApiConfig) {
     );
   if (config.payment) {
     if (config.payment.policy.capUnits > 1000000n)
-      throw new Error("Founder demo cap cannot exceed 0.10 USDC");
+      throw new Error("Operator channel cap cannot exceed 0.10 USDC");
     if (!config.operatorToken || config.operatorToken.length < 32)
-      throw new Error("Mainnet demo requires strong operator authentication");
+      throw new Error(
+        "Mainnet signing requires strong operator authentication",
+      );
     await inspectFundedChannel(config.payment.policy);
     const db = openAtomicStore(config.payment.database);
     app.addHook("onClose", async () => db.close());
@@ -77,13 +73,13 @@ export async function buildApi(config: ApiConfig) {
   }
   app.get("/health", async () => ({
     status: "ok",
-    preview: true,
+    referenceLibrary: true,
     deepgramConfigured: !!config.deepgramKey,
-    mainnetDemoConfigured: !!payment,
+    paymentsConfigured: !!payment,
     liveTranslationConfigured: !!live,
   }));
   app.post("/v1/interpret", async (request, reply) => {
-    const result = interpretPreview(request.body);
+    const result = interpretReference(request.body);
     if (!result.ok) return reply.code(400).send({ error: result.error });
     return reply.header("Cache-Control", "no-store").send(result.result);
   });
@@ -147,62 +143,6 @@ export async function buildApi(config: ApiConfig) {
       });
     }
   });
-  app.get<{ Params: { id: string } }>(
-    "/v1/demo/:id",
-    async (request, reply) => {
-      if (
-        !authenticated(
-          request.headers["x-conva-operator-token"],
-          config.operatorToken,
-        )
-      )
-        return reply
-          .code(401)
-          .send({ error: "Operator authorization required" });
-      if (!payment)
-        return reply.code(503).send({
-          error: "Mainnet demonstration not configured; nothing charged",
-        });
-      const clip = clips.find((c) => c.id === request.params.id);
-      if (!clip)
-        return reply.code(404).send({ error: "Unknown founder demo fixture" });
-      const segment: PreparedSegment = {
-        id: `demo-${clip.id}`,
-        clipId: clip.id,
-        version: clip.sha256,
-        pricingMode: "fixed-demo",
-      };
-      const headers = new Headers();
-      for (const [name, value] of Object.entries(request.headers)) {
-        if (typeof value === "string") headers.set(name, value);
-      }
-      const response = await payment.serve(
-        new Request(`http://localhost${request.url}`, {
-          method: "GET",
-          headers,
-        }),
-        segment,
-      );
-      for (const [name, value] of response.headers)
-        if (name !== "content-length") reply.header(name, value);
-      reply.code(response.status);
-      if (response.status !== 200) return reply.send(await response.text());
-      const receipt = await response.json();
-      return {
-        ...receipt,
-        mode: "founder-only-fixed-developer-demo",
-        fixedPriceUnits: FIXED_DEMO_UNITS.toString(),
-        output: {
-          label: clip.label,
-          source: clip.source,
-          author: clip.author,
-          license: clip.license,
-        },
-        notice:
-          "This is a developer billing demonstration. The source reference is freely available; no public interpretation fee is enabled.",
-      };
-    },
-  );
   let activeAudio = false;
   app.get(
     "/v1/audio",
@@ -254,7 +194,7 @@ export async function buildApi(config: ApiConfig) {
         if (socket.readyState === WebSocket.OPEN) socket.close(1000);
       };
       const timer = setTimeout(() => {
-        send({ type: "error", message: "Demo audio session limit reached" });
+        send({ type: "error", message: "Audio session limit reached" });
         stop();
       }, 180000);
       upstream.on("open", () => send({ type: "ready", provider: "Deepgram" }));

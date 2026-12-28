@@ -1,12 +1,19 @@
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { existsSync } from "node:fs";
+const defaultWalletConfig = join(homedir(), ".conva-wallet.env");
+const walletConfig =
+  process.env.CONVA_WALLET_ENV ||
+  (existsSync(defaultWalletConfig)
+    ? defaultWalletConfig
+    : join(homedir(), ".conva-demo.env"));
 const children = [
   spawn(
     process.execPath,
     [
       "--env-file-if-exists=.env",
-      "--env-file-if-exists=" + join(homedir(), ".conva-demo.env"),
+      "--env-file-if-exists=" + walletConfig,
       "--experimental-strip-types",
       "scripts/api.ts",
     ],

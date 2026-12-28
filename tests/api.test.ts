@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildApi } from "../src/api/server.ts";
-test("free preview works without credentials; payment API fails closed", async () => {
+test("free reference lookup works without credentials; payment API fails closed", async () => {
   const api = await buildApi({
     allowedOrigin: "http://localhost:3000",
     operatorToken: "a".repeat(64),
   });
   try {
     const health = await api.inject({ method: "GET", url: "/health" });
-    assert.equal(health.json().mainnetDemoConfigured, false);
+    assert.equal(health.json().paymentsConfigured, false);
     const supported = await api.inject({
       method: "POST",
       url: "/v1/interpret",
@@ -26,12 +26,12 @@ test("free preview works without credentials; payment API fails closed", async (
     assert.equal(unsupported.json().chargedUnits, "0");
     const unauthorized = await api.inject({
       method: "GET",
-      url: "/v1/demo/one",
+      url: "/v1/session",
     });
     assert.equal(unauthorized.statusCode, 401);
     const disabled = await api.inject({
       method: "GET",
-      url: "/v1/demo/one",
+      url: "/v1/session",
       headers: { "x-conva-operator-token": "a".repeat(64) },
     });
     assert.equal(disabled.statusCode, 503);

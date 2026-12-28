@@ -39,13 +39,13 @@ export function openChannel(params: {
   )
     throw new Error("Separate valid public keys required");
   if (depositUnits <= 0n || depositUnits > 1000000n)
-    throw new Error("Founder demo deposit must not exceed 0.10 USDC");
+    throw new Error("Operator channel deposit must not exceed 0.10 USDC");
   if (
     !Number.isSafeInteger(refundWaitLedgers) ||
     refundWaitLedgers < 720 ||
     refundWaitLedgers > 17280
   )
-    throw new Error("Refund wait outside demo policy");
+    throw new Error("Refund wait outside channel policy");
   if (salt.length !== 32) throw new Error("Invalid salt");
   return Operation.createCustomContract({
     address: new Address(funder),

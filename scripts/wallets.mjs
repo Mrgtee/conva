@@ -11,7 +11,7 @@ if (withinRepo && !withinRepo.startsWith("..") && !isAbsolute(withinRepo))
   throw new Error("Private key file must be outside project repository.");
 if (!path)
   throw new Error(
-    "Provide a private output path outside the Git working tree, e.g. $HOME/.conva-demo.env",
+    "Provide a private output path outside the Git working tree, e.g. $HOME/.conva-wallet.env",
   );
 const funder = Keypair.random(),
   recipient = Keypair.random(),

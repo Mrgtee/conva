@@ -1,7 +1,7 @@
 import { resolveSignOutput } from "./references.ts";
 
 /** A credential-free lookup. It never initiates a payment or stores transcripts. */
-export function interpretPreview(input: unknown) {
+export function interpretReference(input: unknown) {
   const text =
     input !== null && typeof input === "object" && "text" in input
       ? input.text
@@ -16,7 +16,7 @@ export function interpretPreview(input: unknown) {
     result: {
       text,
       output: resolveSignOutput(text),
-      mode: "free-reference-preview",
+      mode: "free-reference",
       chargedUnits: "0",
     },
   };

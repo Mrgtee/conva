@@ -9,10 +9,7 @@ const config: ApiConfig = {
   deepgramKey: process.env.DEEPGRAM_API_KEY,
   allowedOrigin: process.env.CONVA_ALLOWED_ORIGIN ?? "http://127.0.0.1:3000",
 };
-if (
-  process.env.CONVA_ENABLE_MAINNET_DEMO === "1" ||
-  process.env.CONVA_ENABLE_LIVE_SIGNSTREAM === "1"
-)
+if (process.env.CONVA_ENABLE_LIVE_SIGNSTREAM === "1")
   config.payment = {
     policy: {
       channel: env("STELLAR_CHANNEL_CONTRACT"),
