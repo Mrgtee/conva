@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Challenge, Credential, type Store } from "mppx";
 import { Mppx } from "mppx/client";
@@ -48,14 +48,22 @@ export function createLiveService(config: {
       }),
     ],
   });
-  let busy = false;
+  const lockKey = "conva:live:lock:" + policy.channel;
   const stateKey = "conva:state:" + policy.channel;
   const counterKey = "conva:live:count:" + policy.channel;
   async function run(id: string, text: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id) || !text.trim() || text.length > 300)
       throw new Error("Invalid translation request");
-    if (busy) throw new Error("Another translation is in progress");
-    busy = true;
+    const owner = randomUUID();
+    const acquired = await serverStore.update(lockKey, (current) =>
+      current
+        ? { op: "noop", result: false }
+        : { op: "set", value: owner, result: true },
+    );
+    if (!acquired)
+      throw new Error(
+        "Another translation is in progress or requires recovery",
+      );
     try {
       const textHash = createHash("sha256").update(text.trim()).digest("hex");
       const recordKey = "conva:live:" + policy.channel + ":" + id;
@@ -189,7 +197,11 @@ export function createLiveService(config: {
         },
       };
     } finally {
-      busy = false;
+      await serverStore.update(lockKey, (current) =>
+        current === owner
+          ? { op: "delete", result: null }
+          : { op: "noop", result: null },
+      );
     }
   }
   async function status() {
@@ -211,7 +223,7 @@ export function createLiveService(config: {
       ).toString(),
       providerRequests: typeof requested === "number" ? requested : 0,
       providerRequestLimit: config.maxRequests,
-      recoveryRequired: !!stored?.pending,
+      recoveryRequired: !!stored?.pending || !!(await serverStore.get(lockKey)),
     };
   }
   return { run, status };
