@@ -1,6 +1,6 @@
 import { interpretReference } from "../../../src/signs/interpret.ts";
 
-/** Public, credential-free BSL reference API. Payment operations are intentionally local-only. */
+/** Public, credential-free BSL reference API. No payment operations are performed by this endpoint. */
 export async function POST(request: Request) {
   const limit = 4096;
   if (!request.headers.get("content-type")?.includes("application/json"))

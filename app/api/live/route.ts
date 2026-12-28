@@ -1,3 +1,8 @@
+import { authorized, hostedLiveService } from "../../../src/api/hosted.ts";
+
+export const runtime = "nodejs";
+export const maxDuration = 180;
+
 /** Same-origin proxy for the private authenticated API. */
 export async function POST(request: Request) {
   const api = process.env.CONVA_API_URL ?? "http://127.0.0.1:3001";
@@ -33,6 +38,46 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   } finally {
     reader.releaseLock();
+  }
+  if (process.env.VERCEL || process.env.CONVA_HOSTED === "1") {
+    if (!authorized(token))
+      return Response.json(
+        { error: "Operator authorization required" },
+        { status: 401 },
+      );
+    let body;
+    try {
+      body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    } catch {
+      return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+    if (
+      !body ||
+      typeof body.id !== "string" ||
+      !/^[0-9a-f-]{36}$/i.test(body.id) ||
+      typeof body.text !== "string" ||
+      !body.text.trim() ||
+      body.text.length > 300 ||
+      body.consent !== true
+    )
+      return Response.json(
+        { error: "Invalid request or consent missing" },
+        { status: 400 },
+      );
+    try {
+      const service = await hostedLiveService();
+      return Response.json(await service.run(body.id, body.text), {
+        headers: { "Cache-Control": "no-store" },
+      });
+    } catch {
+      return Response.json(
+        {
+          error:
+            "Live translation or payment could not be confirmed. Check session state before retrying.",
+        },
+        { status: 409 },
+      );
+    }
   }
   try {
     const url = new URL("/v1/live", api);
@@ -77,6 +122,23 @@ export async function GET(request: Request) {
       { error: "Operator authorization required" },
       { status: 401 },
     );
+  if (process.env.VERCEL || process.env.CONVA_HOSTED === "1") {
+    if (!authorized(token))
+      return Response.json(
+        { error: "Operator authorization required" },
+        { status: 401 },
+      );
+    try {
+      return Response.json(await (await hostedLiveService()).status(), {
+        headers: { "Cache-Control": "no-store" },
+      });
+    } catch {
+      return Response.json(
+        { error: "Live session status unavailable" },
+        { status: 503 },
+      );
+    }
+  }
   try {
     const url = new URL(
       "/v1/session",

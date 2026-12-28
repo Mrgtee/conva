@@ -1,24 +1,47 @@
 # Deployment
 
-Conva's Next.js frontend can be deployed on Vercel, while the live signing backend requires persistent payment storage and protected signing credentials.
+Conva runs as a Next.js application on Vercel with server-only credentials and a dedicated Supabase PostgreSQL database for Stellar MPP payment state. A persistent Fastify server with SQLite remains supported for local development or self-hosting.
 
-## Frontend
+## Vercel and Supabase
 
-1. Import the reviewed GitHub repository at [Vercel](https://vercel.com/new/import). Select Next.js, Node.js 24.x, the repository root, install command `npm ci` and build command `npm run build`.
-2. For free reference access, no provider or blockchain credentials are needed. This endpoint does not charge payments.
-3. To connect the actual live backend, configure the server-side `CONVA_API_URL` to its verified HTTPS endpoint. Configure `NEXT_PUBLIC_CONVA_AUDIO_WS` only if the authorized speech relay is hosted securely.
-4. Verify the deployment on phone, tablet and laptop, including captions, sign playback, session authorization and the configured live signing path.
+1. Import this repository in Vercel (Next.js, Node.js 24.x, root directory, npm ci and npm run build).
+2. Create a dedicated Supabase project and apply [the store schema](../supabase/schema.sql) through the SQL editor or migrations. The table has row-level security and no anonymous/authenticated access. Only the server-side service role can read and modify its state.
+3. Set the following environment variables for **Production only**. Do not expose any secret with a NEXT_PUBLIC_ prefix.
 
-Never put SignStream secrets, wallet keys, MPP secrets or private databases in the frontend bundle or repository.
+| Variable                                                         | Purpose                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------ |
+| SUPABASE_URL                                                     | Dedicated project URL                                  |
+| SUPABASE_SECRET_KEY                                              | Server-only Supabase secret or legacy service-role key |
+| STELLAR_RPC_URL                                                  | HTTPS Stellar Mainnet RPC endpoint                     |
+| STELLAR_CHANNEL_CONTRACT                                         | Verified funded payment channel                        |
+| STELLAR_FUNDER, STELLAR_RECIPIENT, STELLAR_COMMITMENT_PUBLIC_KEY | Public channel participants                            |
+| STELLAR_COMMITMENT_SECRET                                        | Dedicated voucher signer only                          |
+| MPP_SECRET_KEY                                                   | MPP challenge authentication secret                    |
+| SIGNSTREAM_PUBLISHABLE_KEY, SIGNSTREAM_SECRET_KEY                | SignStream credentials                                 |
+| CONVA_OPERATOR_TOKEN                                             | Long, independent sponsor session credential           |
+| CONVA_SESSION_CAP_UNITS                                          | Cumulative USDC base-unit cap                          |
+| CONVA_LIVE_MAX_REQUESTS                                          | Approved maximum provider requests                     |
+| CONVA_ENABLE_LIVE_SIGNSTREAM                                     | Set to 1 only after migration and verification         |
 
-## Live backend
+Keep the funder and recipient private keys offline. Browser speech recognition requires no separate speech relay; the optional WebSocket relay needs a persistent host.
 
-Run the authenticated Fastify API on a durable, controlled server with persistent transactional storage. Existing active-channel databases must be migrated consistently; restarting with empty payment ledgers creates an incorrect cumulative history. Protect the commitment signer, operator token and signing-provider credentials. Keep other wallet keys offline for explicitly authorized administrative transactions.
+## Cut over an existing funded channel
 
-Vercel's serverless filesystem is ephemeral, so the existing SQLite stores should not be written to a Vercel Function's local disk. Use a persistent backend or migrate to a database with equivalent atomic transaction and recovery semantics before opening a hosted paid service.
+Never run two independent voucher issuers for one channel. Stop the local paid API and disable its live signing before migration. Back up both SQLite databases to private storage and reconcile their cumulative amounts, pending transactions and provider counts. Keep the hosted live feature disabled until the ledger is imported.
 
-Actual Mainnet functionality has been verified locally. Do not claim that a deployed frontend performs live paid signing until its backend connection and authenticated product flow are verified.
+Load the existing private runtime configuration and the new database credentials into Node, then run the migration explicitly:
 
-- [Next.js deployments on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs)
-- [Vercel runtimes](https://vercel.com/docs/functions/runtimes)
-- [Vercel WebSockets](https://vercel.com/docs/functions/websockets)
+```bash
+CONVA_MIGRATION_APPROVED=1 node --env-file=.env --env-file=/path/to/private/wallet.env --env-file=/path/to/private/hosting.env --experimental-strip-types scripts/migrate-hosted.ts
+```
+
+The migration copies the existing client and server state into a fresh project in one database transaction, then verifies each record. It refuses a previously initialized destination and unresolved local state. Do not re-enable the old local issuer after cutover. A serverless interruption may leave a durable generation lock or pending payment; reconcile against the provider and Stellar before manually clearing anything.
+
+Deploy the reviewed commit. Confirm that the authenticated session reports the same cumulative total, provider count and on-chain settlement. Test free references, unauthorized requests, and one explicitly authorized generated message on the deployed site. Do not claim that live payment works until this is verified.
+
+## Separate HTTPS backend
+
+For self-hosting, run the Fastify API on a persistent server with transactional SQLite storage, then configure the Vercel frontend with its HTTPS CONVA_API_URL when using the self-hosted proxy locally. Never use Vercel's ephemeral filesystem as a payment ledger.
+
+- [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs)
+- [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)

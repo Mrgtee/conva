@@ -48,7 +48,7 @@ Open **http://localhost:3000**. The local Fastify API runs at port 3001. Choose 
 
 To enable **Live signing**, configure the server-side credentials and the funded Stellar channel according to [live signing setup](docs/LIVE_SIGNING.md). Enter the dedicated operator session token in Conva and consent to signing and metered payment. Keep wallet keys, provider credentials and the payment database outside Git. The operator controls spending and provider credit limits; never enter a wallet private key into the browser.
 
-The [deployment guide](docs/VERCEL_DEPLOYMENT.md) explains how to deploy the Next.js frontend and connect a durable HTTPS backend.
+The [deployment guide](docs/VERCEL_DEPLOYMENT.md) explains how to deploy the complete service on Vercel with Supabase-backed payment state.
 
 ## Stellar Mainnet evidence
 
@@ -78,7 +78,7 @@ The contract is a pinned build of [Stellar's one-way-channel implementation](htt
 | `src/speech/`  | Browser and streaming speech input                          |
 | `src/signs/`   | Signing provider, free references and video measurement     |
 | `src/stellar/` | Channel validation, metering, vouchers and persistent state |
-| `src/api/`     | Authenticated Fastify API                                   |
+| `src/api/`     | Authenticated local and hosted signing services             |
 | `contracts/`   | Soroban contract source provenance and WASM                 |
 | `tests/`       | Application regression tests                                |
 
