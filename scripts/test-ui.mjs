@@ -27,7 +27,7 @@ try {
     } catch {}
     await new Promise((r) => setTimeout(r, 250));
   }
-  if (!ready) throw new Error("Preview server did not start");
+  if (!ready) throw new Error("Web server did not start");
   browser = await chromium.launch({
     headless: true,
     ...(process.env.CONVA_BROWSER_EXECUTABLE
@@ -43,6 +43,9 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(base);
+  await page
+    .getByRole("button", { name: "Free references", exact: true })
+    .click();
   await page.locator("#phrase").fill("one");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   const video = page.locator("video");
@@ -55,14 +58,18 @@ try {
   await page.locator("#phrase").fill("not one");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page
-    .getByText("Unsupported utterance. Caption only. No charge.")
+    .getByText("No matching reference. Your caption is available.")
     .waitFor();
   await page.getByRole("button", { name: "Two", exact: true }).click();
   await page.waitForFunction(() =>
     document.querySelector("video")?.getAttribute("src")?.endsWith("two.webm"),
   );
   await page.getByRole("button", { name: "Clear transcript" }).click();
-  await page.getByText("No finalized utterances yet.").waitFor();
+  await page
+    .getByText(
+      "No messages yet. Start a conversation and your completed messages will appear here.",
+    )
+    .waitFor();
   await page.getByRole("button", { name: "Hello", exact: true }).click();
   await page.getByTitle("Free BSL dictionary reference for Hello").waitFor();
   assert.equal(
@@ -77,9 +84,14 @@ try {
   await page.route("**/api/live", async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({
-        status: 503,
+        status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ error: "Fixture only" }),
+        body: JSON.stringify({
+          channel: "fixture-channel",
+          cumulativeUnits: providerCalls ? "15670" : "0",
+          settledUnits: "0",
+          capUnits: "900000",
+        }),
       });
       return;
     }
@@ -110,18 +122,17 @@ try {
       }),
     });
   });
-  await page
-    .getByRole("checkbox", { name: "Live AI signing with Stellar" })
-    .check();
+  await page.getByRole("button", { name: "Live signing", exact: true }).click();
   await page.locator("#phrase").fill("The train is late.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page
     .getByText(
-      "Live translation paused. Operator authorization and consent are required.",
+      "Connect a sponsor session and consent to live signing before generating video.",
     )
     .waitFor();
   assert.equal(providerCalls, 0);
   await page.getByLabel("Live operator token").fill("t".repeat(64));
+  await page.getByText("Connected", { exact: true }).waitFor();
   await page
     .getByRole("checkbox", { name: /I authorize sending finalized utterances/ })
     .check();
@@ -136,19 +147,38 @@ try {
   await page.getByText("0.0015670").waitFor();
   await page.getByText("Voucher verified", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
-  const mobile = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    deviceScaleFactor: 1,
-  });
-  await mobile.goto(base);
-  assert.ok(
-    await mobile.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  );
+  for (const viewport of [
+    { width: 360, height: 800 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 1000 },
+  ]) {
+    const device = await browser.newPage({
+      viewport,
+      deviceScaleFactor: 1,
+      isMobile: viewport.width < 768,
+    });
+    await device.goto(base);
+    assert.ok(
+      await device.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      `horizontal overflow at ${viewport.width}px`,
+    );
+    await device
+      .getByRole("link", { name: "How it works", exact: true })
+      .first()
+      .click();
+    await device
+      .getByRole("heading", { name: "From speech to sign." })
+      .waitFor();
+    await device.getByRole("link", { name: "Powered by Stellar" }).waitFor();
+    await device.close();
+  }
   console.log(
-    "Preview UI: decoded local video; no-charge fallback; queue; external reference source link; mobile layout; no page errors.",
+    "Browser regression: free reference playback, caption fallback, queue, consent, metered session UI, and phone/tablet/laptop layouts passed.",
   );
 } finally {
   await browser?.close();

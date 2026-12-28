@@ -3,7 +3,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Conva | Communication without barriers",
   description:
-    "A bounded, institution-funded accessibility service for spoken English and BSL.",
+    "Convert English speech or text into British Sign Language and captions, with organisations sponsoring signing through Stellar.",
 };
 export default function RootLayout({
   children,

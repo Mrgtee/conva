@@ -1,6 +1,6 @@
-import { interpretPreview } from "../../../src/signs/interpret.ts";
+import { interpretReference } from "../../../src/signs/interpret.ts";
 
-/** Public, stateless preview API. Payment operations are intentionally local-only. */
+/** Public, credential-free BSL reference API. Payment operations are intentionally local-only. */
 export async function POST(request: Request) {
   const limit = 4096;
   if (!request.headers.get("content-type")?.includes("application/json"))
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
-  const result = interpretPreview(input);
+  const result = interpretReference(input);
   if (!result.ok)
     return Response.json({ error: result.error }, { status: 400 });
   return Response.json(result.result, {
