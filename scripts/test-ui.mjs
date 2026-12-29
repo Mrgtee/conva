@@ -188,7 +188,7 @@ try {
     });
     assert.match(
       await settlementLink.getAttribute("href"),
-      /d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741$/,
+      /c12c32c20a74457d2b94951318b4ee65ca96bb1c6af726f2c2a96992067c3c89$/,
     );
     await device.close();
   }

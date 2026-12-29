@@ -1002,7 +1002,7 @@ export default function Home() {
             <div className="eyebrow">VERIFIED ON STELLAR MAINNET</div>
             <h2 id="stellar-proof-heading">Access, with proof.</h2>
             <p>
-              A real sponsor-funded signing session. The payments below are
+              A real organisation-funded signing session. The payments below are
               historical transactions you can verify on the public network.
             </p>
           </div>
@@ -1010,11 +1010,11 @@ export default function Home() {
         <div className="steps">
           <article className="step card">
             <span className="step-index">CHANNEL FUNDED</span>
-            <h3>0.10 USDC</h3>
+            <h3>0.95 USDC</h3>
             <p>Native Stellar USDC deposited into a Soroban payment channel.</p>
             <a
               className="text-link"
-              href="https://stellar.expert/explorer/public/tx/5cf55b91554f73338d8c144d4ded67f2046bcb2f817ed81b85f36c836ab20f59"
+              href="https://stellar.expert/explorer/public/tx/3d7d04fadd9df683b119c0a6b6b719bcd2b9ea043dd3d3b036d8414bad13a486"
               target="_blank"
               rel="noreferrer"
             >
@@ -1023,10 +1023,10 @@ export default function Home() {
           </article>
           <article className="step card">
             <span className="step-index">ACTUAL SIGNING TIME</span>
-            <h3>2.167 seconds</h3>
+            <h3>3 seconds</h3>
             <p>
-              Generated BSL for “Please meet me at the station”, measured before
-              the voucher was authorized.
+              Generated BSL for “Where is the nearest train station?”, measured
+              before the voucher was authorized.
             </p>
             <a
               className="text-link"
@@ -1039,14 +1039,14 @@ export default function Home() {
           </article>
           <article className="step card">
             <span className="step-index">SETTLED ON-CHAIN</span>
-            <h3>0.002167 USDC</h3>
+            <h3>0.12 USDC</h3>
             <p>
               The measured signing cost was settled on Mainnet. The channel
               remained open for further use.
             </p>
             <a
               className="text-link"
-              href="https://stellar.expert/explorer/public/tx/d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741"
+              href="https://stellar.expert/explorer/public/tx/c12c32c20a74457d2b94951318b4ee65ca96bb1c6af726f2c2a96992067c3c89"
               target="_blank"
               rel="noreferrer"
             >
