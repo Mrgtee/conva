@@ -42,13 +42,13 @@ type Session = {
   plan?: Plan;
 };
 export default function Sessions() {
-  const [publicSignup, setPublicSignup] = useState(false);
+  const [publicSignup, setPublicSignup] = useState<boolean | null>(null);
   const [orgLabel, setOrgLabel] = useState("");
   useEffect(() => {
     fetch("/api/register", { cache: "no-store" })
       .then((r) => r.json())
       .then((r) => setPublicSignup(r.enabled === true))
-      .catch(() => {});
+      .catch(() => setPublicSignup(null));
   }, []);
   const [deposit, setDeposit] = useState("1.00");
   const [exitPlan, setExitPlan] = useState<ExitPlan | null>(null);
@@ -67,11 +67,11 @@ export default function Sessions() {
     ),
     [wallet, setWallet] = useState(""),
     [consent, setConsent] = useState(false);
-  async function api(action?: Record<string, unknown>) {
+  async function api(action?: Record<string, unknown>, accessCode = token) {
     const response = await fetch("/api/session", {
       method: action ? "POST" : "GET",
       headers: {
-        "x-conva-operator-token": token,
+        "x-conva-operator-token": accessCode,
         "content-type": "application/json",
       },
       body: action ? JSON.stringify(action) : undefined,
@@ -162,8 +162,17 @@ export default function Sessions() {
       });
       setToken(result.token);
       setWallet(wallet.address);
+      const connected = (await api(undefined, result.token)) as Session;
+      setSession(connected);
+      setPlan(connected.plan ?? null);
+      setDeposit(
+        connected.plan?.capUnits
+          ? formatUsdc(BigInt(connected.plan.capUnits))
+          : "1.00",
+      );
+      setConsent(false);
       setMessage(
-        "Organisation code created. Save it privately, then connect to review funding.",
+        "Your organisation is connected. Copy your private admin code, then use the funding section below to choose a budget.",
       );
     });
   }
@@ -300,19 +309,65 @@ export default function Sessions() {
         <div className="eyebrow">
           <span className="live-dot" /> SPONSORED ACCESS · STELLAR
         </div>
-        <h1>Make signing available.</h1>
+        <h1>Signing for your organisation.</h1>
         <p className="session-intro">
-          Organisations fund a session and share limited access codes with the
-          people who need signing. Viewers don't need a wallet.
+          Fund a shared signing budget for your reception, classroom or service
+          desk. Your organisation pays for generated signing time; staff and
+          visitors do not need their own wallet.
         </p>
-        <div className="card session-manager">
+        {!session && (
+          <div className="organisation-onboarding">
+            <ol
+              className="organisation-steps"
+              aria-label="Organisation setup steps"
+            >
+              <li className="card">
+                <span>01</span>
+                <strong>Create</strong>
+                <p>
+                  Register with your wallet, or use an existing onboarding code.
+                </p>
+              </li>
+              <li className="card">
+                <span>02</span>
+                <strong>Fund</strong>
+                <p>
+                  Choose a 0.50–1.00 USDC budget and approve the exact wallet
+                  transaction.
+                </p>
+              </li>
+              <li className="card">
+                <span>03</span>
+                <strong>Invite</strong>
+                <p>
+                  Create limited access codes for your staff and start signing.
+                </p>
+              </li>
+            </ol>
+            {publicSignup === false && (
+              <p className="notice">
+                The organisation pilot is currently invite-only. If you have an
+                onboarding code from Conva, enter it below. Staff and visitors
+                can use a code supplied by their organisation.
+              </p>
+            )}
+            {publicSignup === null && (
+              <p className="small">
+                Checking registration availability. Existing access codes can
+                still be used below.
+              </p>
+            )}
+          </div>
+        )}
+        <div className="card session-manager" id="connect-session">
           {publicSignup && !session && (
             <div className="issued-code">
-              <h2>Create your organisation</h2>
+              <h2>Create or recover an organisation</h2>
               <p>
-                Connect a Stellar Mainnet wallet with at least 0.50 USDC. Verify
-                wallet ownership first; no payment is made until you approve the
-                separate funding transaction. Pilot spaces are limited.
+                First, you'll need a Varial (formerly Freighter) browser wallet
+                on Stellar Mainnet with at least 0.50 USDC and XLM for the
+                network fee. Create your private admin code by verifying wallet
+                ownership. No payment is made during registration.
               </p>
               <label htmlFor="new-org-label">Organisation name</label>
               <input
@@ -329,9 +384,17 @@ export default function Sessions() {
               >
                 Create or recover organisation code
               </button>
+              <p className="small">
+                After registration, save your admin code and review funding. You
+                can recover the same code by verifying your wallet again.
+              </p>
             </div>
           )}
-          <h2>Connect your session</h2>
+          <h2>Already have a code?</h2>
+          <p>
+            Organisation admins: enter your private admin or onboarding code.
+            Staff and visitors: enter the access code your organisation shared.
+          </p>
           <label htmlFor="manage-token">Session or onboarding code</label>
           <input
             id="manage-token"
@@ -403,18 +466,33 @@ export default function Sessions() {
               )}
             </div>
           )}
+          {session?.role === "organisation" &&
+            session.orgStatus !== "active" &&
+            session.organisationFundingEnabled && (
+              <a className="primary" href="#fund-organisation">
+                Continue to funding ↗
+              </a>
+            )}
           {session?.channel && (
             <button className="secondary" onClick={openWorkspace}>
               Use signing workspace
             </button>
           )}
+          {!session && (
+            <p className="small">
+              Just exploring? <a href="/#workspace">Try free BSL references</a>{" "}
+              without a wallet or access code.
+            </p>
+          )}
         </div>
         {owner && (
-          <div className="card session-manager">
+          <div className="card session-manager" id="invite-team">
             <h2>Invite your team</h2>
             <p>
-              Each viewer code expires and authorizes a limited number of new
-              signing requests from your own funded channel.
+              Create a code for a staff member or visitor, choose how many
+              translations they can generate and when access expires. They can
+              enter the code in Conva's signing workspace without a wallet;
+              usage comes from your organisation's funded budget.
             </p>
             <label htmlFor="invite-label">Invite label</label>
             <input
@@ -550,7 +628,7 @@ export default function Sessions() {
           </div>
         )}
         {session?.role === "organisation" && session.orgStatus !== "active" && (
-          <div className="card session-manager">
+          <div className="card session-manager" id="fund-organisation">
             <h2>Fund your organisation</h2>
             {!session.organisationFundingEnabled ? (
               <p>
@@ -560,9 +638,10 @@ export default function Sessions() {
             ) : (
               <>
                 <p>
-                  Connect a funded Stellar Mainnet wallet with USDC and XLM for
-                  network fees. Your wallet signs the deposit; Conva never
-                  requests your wallet private key.
+                  Connect a funded Stellar Mainnet wallet, select a USDC amount,
+                  then review the exact deposit and XLM network fee. Signing
+                  locks the USDC into your channel, not a recurring
+                  subscription. Conva never requests your wallet private key.
                 </p>
                 <p className="small">
                   Controlled pilot: choose 0.50–1.00 USDC, 0.04 USDC per

@@ -192,8 +192,60 @@ try {
     );
     await device.close();
   }
+  const organisation = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  let registrationEnabled = false;
+  await organisation.route("**/api/register", async (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ enabled: registrationEnabled }),
+    }),
+  );
+  await organisation.goto(base);
+  await organisation.getByRole("link", { name: /For organisations/ }).click();
+  await organisation
+    .getByRole("heading", { name: "Signing for your organisation." })
+    .waitFor();
+  await organisation
+    .getByRole("list", { name: "Organisation setup steps" })
+    .waitFor();
+  await organisation.getByText(/currently invite-only/).waitFor();
+  assert.equal(
+    await organisation
+      .getByRole("button", { name: "Create or recover organisation code" })
+      .count(),
+    0,
+  );
+  assert.ok(
+    await organisation.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  registrationEnabled = true;
+  await organisation.reload();
+  await organisation
+    .getByRole("heading", { name: "Create or recover an organisation" })
+    .waitFor();
+  assert.equal(
+    await organisation
+      .getByRole("button", { name: "Create or recover organisation code" })
+      .isDisabled(),
+    true,
+  );
+  await organisation
+    .getByLabel("Organisation name")
+    .fill("University reception");
+  assert.equal(
+    await organisation
+      .getByRole("button", { name: "Create or recover organisation code" })
+      .isEnabled(),
+    true,
+  );
+  await organisation.close();
   console.log(
-    "Browser regression: free reference playback, caption fallback, queue, consent, metered session UI, and phone/tablet/laptop layouts passed.",
+    "Browser regression: free reference playback, captions, consent, metered session UI, responsive layouts and organisation onboarding passed.",
   );
 } finally {
   await browser?.close();

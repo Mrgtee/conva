@@ -402,8 +402,8 @@ export default function Home() {
             <a href="#workspace" className="primary">
               Start a conversation <span aria-hidden="true">↗</span>
             </a>
-            <a href="#how-it-works" className="text-link">
-              How it works <span aria-hidden="true">↓</span>
+            <a href="/sessions" className="secondary">
+              For organisations <span aria-hidden="true">↗</span>
             </a>
           </div>
           <div className="hero-notes">
@@ -700,7 +700,7 @@ export default function Home() {
                   </span>
                 </div>
                 <p>
-                  Use your organisation’s session token to enable signed video.
+                  Use your organisation’s access code to enable signed video.
                   Viewers do not need a wallet.{" "}
                   <a className="text-link" href="/sessions">
                     Manage or create access codes

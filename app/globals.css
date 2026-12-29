@@ -1614,3 +1614,61 @@ p {
   font-size: 12px;
   text-wrap: balance;
 }
+
+.organisation-onboarding {
+  margin: 24px 0 16px;
+}
+.organisation-steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.organisation-steps li {
+  padding: 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.organisation-steps li span {
+  font-size: 12px;
+  color: var(--accent-dark);
+  font-weight: 750;
+}
+.organisation-steps li strong {
+  font-size: 16px;
+}
+.organisation-steps li p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+#fund-organisation,
+#invite-team {
+  scroll-margin-top: 100px;
+}
+.organisation-onboarding > .notice {
+  padding: 11px 14px;
+  border-radius: 12px;
+}
+.session-manager .small a {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .organisation-steps {
+    grid-template-columns: 1fr;
+  }
+  .organisation-steps li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+  }
+  .organisation-steps li p {
+    grid-column: 2;
+  }
+}
