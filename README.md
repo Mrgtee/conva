@@ -4,7 +4,7 @@
 
 Conva turns everyday English messages into British Sign Language (BSL) videos and captions. Organisations fund the signing service in Stellar USDC, so a Deaf visitor does not have to pay, install a wallet or understand cryptocurrency.
 
-[Open Conva](https://conva-ten.vercel.app) · [Manage sessions](https://conva-ten.vercel.app/sessions) · [Mainnet evidence](#stellar-mainnet-evidence) · [How to run](#how-to-run) · [Automated checks](https://github.com/Mrgtee/conva/actions)
+[Open Conva](https://conva-ten.vercel.app) · [Watch the walkthrough](https://youtu.be/WIHbDRvxWU0) · [Manage sessions](https://conva-ten.vercel.app/sessions) · [Mainnet evidence](#stellar-mainnet-evidence) · [How to run](#how-to-run) · [Automated checks](https://github.com/Mrgtee/conva/actions)
 
 ## The problem
 
@@ -21,10 +21,10 @@ Sources: [UK Government accessible communication formats](https://www.gov.uk/gov
 | English microphone input and typed messages | Live captions in supported browsers, with typed input as a fallback                                                               |
 | Free BSL references                         | Real attributed dictionary/reference media; no wallet or credentials                                                              |
 | Generated BSL                               | Signapse SignStream generates video from completed English messages, not a fixed phrase library                                   |
-| Stellar MPP payment                         | Two real Stellar Mainnet USDC channels; duration-based cumulative vouchers and on-chain partial settlements verified              |
+| Stellar MPP payment                         | Three real Stellar Mainnet USDC channels; duration-based cumulative vouchers and on-chain partial settlements verified            |
 | Hosted service                              | Next.js on Vercel, with durable Supabase state, sponsored and organisation-funded sessions                                        |
 | Team access                                 | Expiring, revocable, request-limited viewer codes; live creation, connection and revocation verified                              |
-| Organisation funding                        | Wallet-connected, separately scoped 0.50–1.00 USDC pilot; actual 0.95 USDC funding and 0.12 USDC settlement confirmed             |
+| Organisation funding                        | Wallet-connected 0.50–1.00 USDC pilot; 0.95 and 0.50 USDC deposits, with 0.12 and 0.06 USDC settlements, verified                 |
 | Public self-registration                    | Controlled wallet-authenticated pilot for up to three registrations, with shared provider quota and a five-channel capacity limit |
 
 Generated output is asynchronous and segmented by utterance. It is not continuous, frame-synchronous interpretation or a promise of perfect translation.
