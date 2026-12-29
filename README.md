@@ -2,15 +2,15 @@
 
 **Speech, made visible.**
 
-Conva turns everyday English messages into British Sign Language (BSL) videos and captions. Organisations fund the signing service in Stellar USDC, so a Deaf visitor does not have to pay, install a wallet or understand cryptocurrency.
+Conva helps staff communicate with Deaf people who use British Sign Language (BSL). They can speak into a microphone or type a message, and Conva generates a BSL video and displays the English caption. The organisation pays for the signing in Stellar USDC; the visitor does not need a wallet or an account.
 
 [Open Conva](https://conva-ten.vercel.app) · [Watch the walkthrough](https://youtu.be/WIHbDRvxWU0) · [Manage sessions](https://conva-ten.vercel.app/sessions) · [Mainnet evidence](#stellar-mainnet-evidence) · [How to run](#how-to-run) · [Automated checks](https://github.com/Mrgtee/conva/actions)
 
 ## The problem
 
-A Deaf visitor at a university reception or transport information desk may need to understand a short spoken message immediately. Written English is not always an adequate substitute for BSL, which has its own grammar. The UK Government estimates that around 150,000 people use BSL, including 87,000 Deaf people; the 2021 Census recorded 22,000 people aged three or over in England and Wales who use BSL as their main language.
+Imagine a receptionist telling a Deaf visitor where to wait, or a member of station staff explaining where to find a platform. Giving someone written instructions can help, but English and BSL are different languages. The UK Government estimates that around 150,000 people use BSL, including 87,000 Deaf people. In the 2021 Census, 22,000 people aged three or older in England and Wales reported BSL as their main language.
 
-An organisation should be able to provide this access without making the visitor manage a payment. Conva is designed for routine, low-stakes communication, such as finding a room, checking opening times or understanding a service announcement. It is not a replacement for a qualified interpreter.
+We built Conva for organisations such as universities, transport operators and service desks that need to make routine conversations more accessible. The organisation funds access and its staff use the service when someone needs it. Conva is intended for everyday communication, not situations that require a qualified interpreter.
 
 Sources: [UK Government accessible communication formats](https://www.gov.uk/government/publications/inclusive-communication/accessible-communication-formats) and [ONS Census 2021 language bulletin](https://www.ons.gov.uk/peoplepopulationandcommunity/culturalidentity/language/bulletins/languageenglandandwales/census2021).
 
@@ -27,7 +27,7 @@ Sources: [UK Government accessible communication formats](https://www.gov.uk/gov
 | Organisation funding                        | Wallet-connected 0.50–1.00 USDC pilot; 0.95 and 0.50 USDC deposits, with 0.12 and 0.06 USDC settlements, verified                 |
 | Public self-registration                    | Controlled wallet-authenticated pilot for up to three registrations, with shared provider quota and a five-channel capacity limit |
 
-Generated output is asynchronous and segmented by utterance. It is not continuous, frame-synchronous interpretation or a promise of perfect translation.
+Conva generates a video after each short spoken or typed message is complete. It plays the clips in order; it is not a continuous simultaneous interpreter, and generated signing can contain errors.
 
 ## Try Conva
 
@@ -35,7 +35,7 @@ Generated output is asynchronous and segmented by utterance. It is not continuou
 
 1. Open [conva-ten.vercel.app](https://conva-ten.vercel.app).
 2. Select **Free references**, enter `one`, and press **Send**. A reference video plays without charging anything.
-3. Enter an unrelated sentence. Conva shows the caption rather than pretending an unavailable reference is a translation.
+3. Enter an unrelated sentence. If there is no matching dictionary reference, Conva displays the caption instead.
 4. Try the microphone if your browser supports speech recognition, or type instead.
 
 ### Generate a new BSL video
@@ -44,13 +44,13 @@ Generated output is asynchronous and segmented by utterance. It is not continuou
 2. Open [Conva](https://conva-ten.vercel.app), select **Live signing**, enter the code, and review the consent notice.
 3. Speak or type a short, new English message, such as “Where is the nearest train station?”
 4. Watch the generated BSL output, the caption and the Stellar payment status. The charged amount depends on the actual generated video duration, not the length of the original message.
-5. A voucher may be verified while on-chain settlement is pending. These are deliberately shown as different states.
+5. The payment status distinguishes a verified voucher from a payment that has already settled on Mainnet.
 
 Access codes are private, expire, and can be revoked. Do not put a sponsor credential in a public README or a URL. Judges who want to test a new paid generation can obtain a limited code from the submission team.
 
 ### Set up an organisation
 
-1. Open [For organisations](https://conva-ten.vercel.app/sessions) in a desktop browser with the [Varial/Freighter extension](https://varialwallet.com/) installed and unlocked. Start with at least 0.50 native Stellar USDC, enter your organisation name, connect Mainnet and sign the ownership message to create or recover the private admin code. Registration itself is free; new public pilot registrations are limited. Viewers can use codes on mobile without a wallet.
+1. Open [For organisations](https://conva-ten.vercel.app/sessions) in a desktop browser with a supported Stellar wallet extension ([Varial](https://varialwallet.com/) or Freighter) installed and unlocked. Enter your organisation name, connect Mainnet and sign the ownership message to create or recover your private admin code. Registration is free. For funding, your wallet needs at least 0.50 native Stellar USDC and enough XLM to cover network fees.
 2. Connect the wallet, select 0.50–1.00 USDC and review the exact channel deposit, XLM network fee and refund conditions. Sign only if you agree.
 3. Once the channel is confirmed, choose **Invite your team**, enter a label and set a translation limit and expiry. Create a private viewer code.
 4. Staff and visitors enter that code in the signing workspace; they need neither a wallet nor access to the admin code.
@@ -60,7 +60,7 @@ The public pilot is not unlimited paid access. The global generation budget also
 
 ## How it works
 
-An organisation sponsors a signing session. The visitor's message is captured, the service obtains a generated BSL video, validates and measures the video, authorizes the exact payment, and releases the signed output. Captions remain available while generation is in progress.
+When a staff member finishes speaking or submits a typed message, Conva sends the English text to Signapse SignStream to generate the BSL video. The backend checks the video, measures its length and calculates the amount due from the organisation's budget. It authorises that payment before releasing the signing video. The English caption is available while the video is being generated.
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ A conventional subscription charges for access whether or not somebody needs sig
 - **Settle independently:** the recipient may submit the latest voucher on-chain; a successful voucher is not necessarily already settled. The channel supports closure and refunds under its contract rules.
 - **Prevent double charging:** requests carry stable IDs and durable state. Replaying an accepted request recovers the same receipt rather than generating or paying again.
 
-This is a use of programmable payments to make accessibility a metered service, not a token added to a signing interface. The [Stellar MPP channel reference project](https://stellar.org/frontier/projects/mpp-channel-demo/) illustrates the underlying payment capability; Conva applies it to organisation-sponsored accessibility, with measured video delivery, access budgets and wallet-free viewers.
+Stellar makes it possible to charge only for the signing delivered, without asking the visitor to pay or requiring a new wallet confirmation for every sentence. The [Stellar MPP channel reference project](https://stellar.org/frontier/projects/mpp-channel-demo/) illustrates the underlying payment capability; Conva applies it to organisation-sponsored accessibility, with measured video delivery, access budgets and wallet-free viewers.
 
 ### Pricing and pilot economics
 
@@ -98,7 +98,7 @@ This is a use of programmable payments to make accessibility a metered service, 
 
 A 2.167-second founder-sponsored signing video was charged 0.002167 USDC exactly. Generated milliseconds map to integer USDC base units (one USDC is 10,000,000 base units); no floating-point rounding is used in vouchers. A real organisation-funded 3-second video was charged 0.12 USDC at the pilot rate.
 
-SignStream provider credits are separate from the Stellar ledger. The listed [provider pricing](https://www.signapse.ai/signstream-pricing) is volume-dependent; actual production unit costs, minimum purchase, commercial terms, and sustainable rates require validation. The founder rate is subsidised, not a claim of profitability. The organisation rate is an initial hypothesis, not validated revenue.
+SignStream provider credits are separate from the Stellar ledger. The listed [provider pricing](https://www.signapse.ai/signstream-pricing) is volume-dependent; actual production unit costs, minimum purchase, commercial terms, and sustainable rates require validation. The founder rate is subsidised, not a claim of profitability. The organisation rate is an initial pricing assumption; we have not yet established a sustainable commercial price.
 
 ## Stellar Mainnet evidence
 
@@ -134,7 +134,7 @@ Generated media SHA-256: `191388bb3497968af35b5eb91d9e571497be77c05f4baa8e05f9a6
 
 ### Public self-service wallet verification: 29 December 2026
 
-A separate organisation registered through the public website using a real Varial browser wallet, signed a SEP-53 ownership challenge, reviewed a funding transaction and personally approved it in the wallet. The funded dashboard was active; a scoped viewer code was issued, verified and revoked. This tested the public registration and wallet interface rather than only an operator-provisioned organisation.
+To test the full organisation journey, we registered a new organisation on the live website with a Varial browser wallet. The wallet owner signed the SEP-53 ownership challenge, reviewed the 0.50 USDC funding transaction and approved it in the wallet. Once the channel was confirmed, the dashboard became active. We created a limited viewer code, checked that it worked and revoked it. This confirmed that an organisation can register and fund its own signing channel without the project team setting it up manually.
 
 | Resource                              | Proof                                                                                                                       |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -148,7 +148,7 @@ Receipt SHA-256: `3d503bf28d7af5d96188940173c3c978b7b001052e521e64e29f720998bf22
 
 Generated media SHA-256: `a2147fb930c820c12f1a9e3426e59ee33cc4c6668554c03df378fc98951ba8a7`.
 
-These are observed individual generations, not a general latency or translation-quality benchmark. Each organisation and the founder has independent channel state. The ten-request shared provider budget remains intentionally limited; contact the team for available evaluation access.
+These measurements come from the specific requests above. They do not establish average translation speed or accuracy. Each funded channel has its own balance. Since the pilot shares a ten-request generation budget, contact the team if you would like to test a new generated video.
 
 After installing dependencies, independently verify the exact successful funding and settlement transactions for all three channels, amounts, asset issuer, participants and vendored WASM hash using:
 
@@ -229,6 +229,6 @@ The automated application tests cover exact pricing, quotas, consent, provider/m
 - Explicit consent is required before sending finalized text to the signing provider; optional speech processing has its own configuration. Do not enter sensitive personal information into the pilot. Reference media attribution is documented [here](docs/media-rights.md).
 - The upstream contract is experimental and unaudited. The founder-sponsored and organisation-funded pilots share a strict global request budget. Organisation funding and public registration remain deliberately limited. Unattended or large third-party deposits need security review, settlement monitoring and commercial approval.
 
-The next product milestone is a supervised pilot with Deaf BSL users and reception staff. Measure whether signed messages are understood, time from utterance to playback, cost per delivered second, and user-reported accessibility; improve based on that evidence before expanding deployment.
+Our next step is a supervised trial with Deaf BSL users and reception staff. We want to learn whether the messages are understood, how long people wait for a video, how much signing costs, and whether the service makes their interactions easier. We will use that feedback to improve Conva before expanding to more organisations.
 
 **Powered by Stellar.**
