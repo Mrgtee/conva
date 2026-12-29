@@ -1,41 +1,127 @@
 # Conva
 
-Speech, made visible.
+**Speech, made visible.**
 
-Conva makes everyday English conversations accessible through live captions and generated British Sign Language (BSL). A sponsoring organisation funds signing through a Stellar USDC payment channel, so the person receiving the message does not need a wallet.
+Conva turns everyday English messages into British Sign Language (BSL) videos and captions. Organisations fund the signing service in Stellar USDC, so a Deaf visitor does not have to pay, install a wallet or understand cryptocurrency.
 
-## What Conva does
+[Open Conva](https://conva-ten.vercel.app) · [Manage sessions](https://conva-ten.vercel.app/sessions) · [Mainnet evidence](#stellar-mainnet-evidence) · [How to run](#how-to-run) · [Automated checks](https://github.com/Mrgtee/conva/actions)
 
-- Accepts spoken English or typed messages, with live and completed captions.
-- Generates BSL video for new messages through Signapse SignStream, and plays signed output in sequence.
-- Offers a free reference library of licensed or publisher-authorised BSL greetings and number signs.
-- Measures each generated video's actual duration and authorizes a corresponding Stellar MPP voucher.
-- Keeps cumulative payment state in a durable store, with replay protection and separately approved on-chain settlement.
+## The problem
 
-The primary use case is routine communication in reception areas, universities and service desks. Conva is designed to supplement, not replace, qualified human interpreting.
+A Deaf visitor at a university reception or transport information desk may need to understand a short spoken message immediately. Written English is not always an adequate substitute for BSL, which has its own grammar. The UK Government estimates that around 150,000 people use BSL, including 87,000 Deaf people; the 2021 Census recorded 22,000 people aged three or over in England and Wales who use BSL as their main language.
+
+An organisation should be able to provide this access without making the visitor manage a payment. Conva is designed for routine, low-stakes communication, such as finding a room, checking opening times or understanding a service announcement. It is not a replacement for a qualified interpreter.
+
+Sources: [UK Government accessible communication formats](https://www.gov.uk/government/publications/inclusive-communication/accessible-communication-formats) and [ONS Census 2021 language bulletin](https://www.ons.gov.uk/peoplepopulationandcommunity/culturalidentity/language/bulletins/languageenglandandwales/census2021).
+
+## What works today
+
+| Feature                                     | Status                                                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| English microphone input and typed messages | Live captions in supported browsers, with typed input as a fallback                                                          |
+| Free BSL references                         | Real attributed dictionary/reference media; no wallet or credentials                                                         |
+| Generated BSL                               | Signapse SignStream generates video from completed English messages, not a fixed phrase library                              |
+| Stellar MPP payment                         | Real Stellar Mainnet USDC channel; duration-based cumulative vouchers and on-chain partial settlement verified               |
+| Hosted service                              | Next.js on Vercel, with durable Supabase state and a funded founder-sponsored session                                        |
+| Team access                                 | Expiring, revocable, request-limited viewer codes; live creation, connection and revocation verified                         |
+| Organisation funding                        | Wallet-connected, separately scoped 1 USDC pilot; invited onboarding verified; separate Mainnet funding confirmation pending |
+| Public self-registration                    | Implemented as a limited pilot, disabled until the separately funded channel is verified                                     |
+
+Generated output is asynchronous and segmented by utterance. It is not continuous, frame-synchronous interpretation or a promise of perfect translation.
+
+## Try Conva
+
+### No wallet or sign-in required
+
+1. Open [conva-ten.vercel.app](https://conva-ten.vercel.app).
+2. Select **Free references**, enter `one`, and press **Send**. A reference video plays without charging anything.
+3. Enter an unrelated sentence. Conva shows the caption rather than pretending an unavailable reference is a translation.
+4. Try the microphone if your browser supports speech recognition, or type instead.
+
+### Generate a new BSL video
+
+1. Obtain a limited private access code from the project team or a sponsoring organisation. No payment or wallet is required from a sponsored viewer.
+2. Open [Conva](https://conva-ten.vercel.app), select **Live signing**, enter the code, and review the consent notice.
+3. Speak or type a short, new English message, such as “Where is the nearest train station?”
+4. Watch the generated BSL output, the caption and the Stellar payment status. The charged amount depends on the actual generated video duration, not the length of the original message.
+5. A voucher may be verified while on-chain settlement is pending. These are deliberately shown as different states.
+
+Access codes are private, expire, and can be revoked. Do not put a sponsor credential in a public README or a URL. Judges who want to test a new paid generation can obtain a limited code from the submission team.
 
 ## How it works
 
-An operator opens a sponsored session. The participant speaks or types; Conva captures the completed English message and requests a signed video. The service measures the video, verifies the corresponding payment-channel voucher and releases the output. Captions remain available while signing is prepared.
+An organisation sponsors a signing session. The visitor's message is captured, the service obtains a generated BSL video, validates and measures the video, authorizes the exact payment, and releases the signed output. Captions remain available while generation is in progress.
 
 ```mermaid
 flowchart LR
-    A[Speech or typed English] --> B[Completed transcript]
-    B --> C[SignStream BSL generation]
-    C --> D[Measure and verify video]
-    D --> E[Stellar MPP voucher]
-    E --> F[Signed video and captions]
-    E --> G[Durable receipt store]
-    G --> H[Mainnet settlement]
+  A[Speech or typed English] --> B[Completed transcript]
+  B --> C[Signapse SignStream]
+  C --> D[Verify and measure video]
+  D --> E[Stellar MPP cumulative voucher]
+  E --> F[BSL video and captions]
+  E --> G[Durable receipt ledger]
+  G --> H[Mainnet settlement]
+  I[Organisation sponsor] --> J[Soroban USDC channel]
+  J --> E
 ```
+
+The browser never receives wallet seeds or provider keys. The server validates the sponsor and request budget, handles SignStream and MPP, and persists payment state. Supabase maintains atomic compare-and-set records across hosted instances, including the provider request budget, prepared media and payment recovery data.
 
 ### Why Stellar
 
-Conva uses the Stellar payment-channel intent in Machine Payments Protocol (MPP). A sponsor opens a funded Soroban channel in native USDC. Each delivered signing segment increases the cumulative authorized amount; the signed commitment can then be settled on-chain without a separate on-chain transaction for every message. The current rate is **0.001 USDC per second of generated signing video**.
+A conventional subscription charges for access whether or not somebody needs signing. Sending an on-chain transaction for each short utterance would add network overhead and a user-facing wallet interaction. Conva instead uses Stellar's Machine Payments Protocol (MPP) and a native USDC Soroban channel:
 
-## Run locally
+- **Fund once:** the sponsor authorizes a capped channel deposit.
+- **Meter actual delivery:** the backend measures the generated video's milliseconds and signs an exact cumulative MPP voucher.
+- **Settle independently:** the recipient may submit the latest voucher on-chain; a successful voucher is not necessarily already settled. The channel supports closure and refunds under its contract rules.
+- **Prevent double charging:** requests carry stable IDs and durable state. Replaying an accepted request recovers the same receipt rather than generating or paying again.
 
-Requires Node.js 24.x, npm and Git.
+This is a use of programmable payments to make accessibility a metered service, not a token added to a signing interface. The [Stellar MPP channel reference project](https://stellar.org/frontier/projects/mpp-channel-demo/) illustrates the underlying payment capability; Conva applies it to organisation-sponsored accessibility, with measured video delivery, access budgets and wallet-free viewers.
+
+### Pricing and pilot economics
+
+| Session type        | Rate per generated second | Purpose                                 |
+| ------------------- | ------------------------- | --------------------------------------- |
+| Free references     | 0 USDC                    | Public, limited reference library       |
+| Founder-sponsored   | 0.001 USDC                | Subsidised controlled evaluation        |
+| Organisation-funded | 0.04 USDC                 | Proposed pilot rate, 1 USDC channel cap |
+
+A 2.167-second founder-sponsored signing video was charged 0.002167 USDC exactly. Generated milliseconds map to integer USDC base units (one USDC is 10,000,000 base units); no floating-point rounding is used in vouchers. An organisation-funded 2.167-second video would be 0.08668 USDC at the pilot rate.
+
+SignStream provider credits are separate from the Stellar ledger. The listed [provider pricing](https://www.signapse.ai/signstream-pricing) is volume-dependent; actual production unit costs, minimum purchase, commercial terms, and sustainable rates require validation. The founder rate is subsidised, not a claim of profitability. The organisation rate is an initial hypothesis, not validated revenue.
+
+## Stellar Mainnet evidence
+
+The following operations were verified during the build. Each link opens a public Stellar Explorer record; no private key or provider account is needed.
+
+| Resource                              | Proof                                                                                                                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network                               | Stellar Mainnet (public network)                                                                                                                                     |
+| Native USDC SAC                       | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`                                                                                                           |
+| Payment channel                       | [CDKQL6OE3CCSDNK7BUUYXGBIAOGGTNG2NML52I2KK7X7EI5HXTUFCKWQ](https://stellar.expert/explorer/public/contract/CDKQL6OE3CCSDNK7BUUYXGBIAOGGTNG2NML52I2KK7X7EI5HXTUFCKWQ) |
+| Wallet activation and USDC trustlines | [414f063f…16692](https://stellar.expert/explorer/public/tx/414f063ff815fdcf26b04c99637e0d10f447a66a39be550b0f52c439e2416692)                                         |
+| WASM upload                           | [ca622eea…ace6](https://stellar.expert/explorer/public/tx/ca622eea664197b7637f4428792636159e93fe9c8e1f62008561a4a60057ace6)                                          |
+| 0.10 USDC channel opening             | [5cf55b91…0f59](https://stellar.expert/explorer/public/tx/5cf55b91554f73338d8c144d4ded67f2046bcb2f817ed81b85f36c836ab20f59)                                          |
+| 0.002167 USDC partial settlement      | [d3bc2b11…c741](https://stellar.expert/explorer/public/tx/d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741)                                          |
+| Recipient trustline adjustment        | [3d1f614a…4613](https://stellar.expert/explorer/public/tx/3d1f614a7678f7da02ffa6395dc12920c7af13bc9ce1a2c9bf6bd9c1f37f4613)                                          |
+
+A real request, “Please meet me at the station,” produced a 2.167-second BSL video. The service authorized a 21,670-base-unit voucher, delivered and decoded the 1080p video, and settled 0.002167 USDC to the recipient. At ledger 66240703, the channel held the remaining 0.097833 USDC. After migration to the hosted service, the same request recovered its exact receipt without a new generation or payment.
+
+Receipt checksum (SHA-256): `e1d031be7d2bd120d528017be609730970f2d522534ce06b28ba4985832ee9b7`.
+
+After installing dependencies, independently verify the exact successful funding and settlement transactions, amounts, asset issuer, participants and vendored WASM hash using:
+
+```bash
+npm run verify:mainnet
+```
+
+This is read-only, queries public Stellar Horizon and requires no secrets. An optional HTTPS Mainnet `STELLAR_RPC_URL` additionally checks the currently open channel's WASM, asset, participants and balance. See [contract provenance](contracts/README.md). The on-chain code is a compiled, source-pinned build of [Stellar's upstream one-way-channel](https://github.com/stellar-experimental/one-way-channel/tree/25dea1b303495a7a4184af7605bbb7671ff08da6), not a custom contract claimed to have been written from scratch.
+
+## How to run
+
+### Local, credential-free mode
+
+Prerequisites: Git, Node.js 24.x and npm. From a new checkout:
 
 ```bash
 git clone https://github.com/Mrgtee/conva.git
@@ -44,47 +130,45 @@ npm ci
 npm run local
 ```
 
-Open **http://localhost:3000**. The local Fastify API runs at port 3001. Choose **Free references** to explore the dictionary without credentials. The browser may require microphone permission; typing works even when browser speech recognition is unavailable.
+Open **http://127.0.0.1:3000**. The local Fastify API listens on port 3001. No environment file, wallet, provider account or database is required for free references. Press Ctrl+C to stop both processes.
 
-To enable **Live signing**, configure the server-side credentials and the funded Stellar channel according to [live signing setup](docs/LIVE_SIGNING.md). Enter the dedicated operator session token in Conva and consent to signing and metered payment. Keep wallet keys, provider credentials and the payment database outside Git. The operator controls spending and provider credit limits; never enter a wallet private key into the browser.
+If the microphone is unavailable in your browser, use typed input. The local server does not generate paid signing by default.
 
-The [organisation guide](docs/ORGANISATIONS.md) covers limited team access codes, wallet-funded pilot channels, metered rates and closing/refund.
+### Enable actual live signing
 
-The [deployment guide](docs/VERCEL_DEPLOYMENT.md) explains how to deploy the complete service on Vercel with Supabase-backed payment state.
+Start with `cp .env.example .env` (or copy the file using your operating system). Supply your own credentials and a verified, dedicated funded channel; never use the founder's private keys or start a second issuer for an existing hosted channel. The [live signing guide](docs/LIVE_SIGNING.md) and [contract runbook](contracts/README.md) provide the complete provisioning steps.
 
-## Stellar Mainnet evidence
+| Environment variable                                                   | Purpose                                                               |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `STELLAR_RPC_URL`                                                      | HTTPS Stellar Mainnet RPC endpoint                                    |
+| `STELLAR_CHANNEL_CONTRACT`                                             | Verified funded Soroban channel ID                                    |
+| `STELLAR_FUNDER`, `STELLAR_RECIPIENT`, `STELLAR_COMMITMENT_PUBLIC_KEY` | Public channel participants                                           |
+| `STELLAR_COMMITMENT_SECRET`                                            | Server-only commitment signing key                                    |
+| `MPP_SECRET_KEY`                                                       | Server-only MPP authentication secret                                 |
+| `SIGNSTREAM_PUBLISHABLE_KEY`, `SIGNSTREAM_SECRET_KEY`                  | SignStream developer credentials                                      |
+| `CONVA_OPERATOR_TOKEN`                                                 | Private sponsor credential                                            |
+| `CONVA_SESSION_CAP_UNITS`, `CONVA_LIVE_MAX_REQUESTS`                   | Explicit USDC and provider usage limits                               |
+| `CONVA_DATA_DB`, `CONVA_CLIENT_DB`                                     | Persistent local SQLite files                                         |
+| `CONVA_ENABLE_LIVE_SIGNSTREAM`                                         | Set to 1 only when the funded channel and budget are verified         |
+| `DEEPGRAM_API_KEY`, `NEXT_PUBLIC_CONVA_AUDIO_WS`                       | Optional speech relay; not required for browser speech or typed input |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`                                  | Hosted state only; service key stays server-side                      |
+| `CONVA_ORGANISATIONS_ENABLED`, `CONVA_SELF_SERVICE_ENABLED`            | Controlled pilot switches, default off                                |
 
-The following transactions and contract state were independently verified on 28 December 2026.
+See [organisation sessions](docs/ORGANISATIONS.md) for access codes, signed funding plans and channel closure, and [Vercel deployment](docs/VERCEL_DEPLOYMENT.md) for the Supabase schema, production configuration and migration. The complete list of configuration names and safe defaults is in [`.env.example`](.env.example).
 
-| Resource                            | Evidence                                                                                                                                                             |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network                             | Stellar Mainnet                                                                                                                                                      |
-| Native USDC contract                | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`                                                                                                           |
-| Payment channel                     | [CDKQL6OE3CCSDNK7BUUYXGBIAOGGTNG2NML52I2KK7X7EI5HXTUFCKWQ](https://stellar.expert/explorer/public/contract/CDKQL6OE3CCSDNK7BUUYXGBIAOGGTNG2NML52I2KK7X7EI5HXTUFCKWQ) |
-| Wallet activation & USDC trustlines | [414f063f…16692](https://stellar.expert/explorer/public/tx/414f063ff815fdcf26b04c99637e0d10f447a66a39be550b0f52c439e2416692)                                         |
-| Soroban WASM upload                 | [ca622eea…ace6](https://stellar.expert/explorer/public/tx/ca622eea664197b7637f4428792636159e93fe9c8e1f62008561a4a60057ace6)                                          |
-| Channel opening                     | [5cf55b91…0f59](https://stellar.expert/explorer/public/tx/5cf55b91554f73338d8c144d4ded67f2046bcb2f817ed81b85f36c836ab20f59)                                          |
-| Partial settlement                  | [d3bc2b11…c741](https://stellar.expert/explorer/public/tx/d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741)                                          |
+## Code and tests
 
-The message “Please meet me at the station” produced a 2.167-second BSL video. Conva authorized a 21,670-base-unit voucher (0.002167 USDC), delivered the actual video, and recovered the identical receipt on retry without additional provider usage or payment. The settlement transferred 0.002167 USDC to the recipient; 0.097833 USDC remained in the open channel at ledger 66240703. The browser decoded the 1080p signed output and displayed the verified settlement.
-
-Receipt checksum (SHA-256): `e1d031be7d2bd120d528017be609730970f2d522534ce06b28ba4985832ee9b7`.
-
-The contract is a pinned build of [Stellar's one-way-channel implementation](https://github.com/stellar-experimental/one-way-channel/tree/25dea1b303495a7a4184af7605bbb7671ff08da6). Its exact Mainnet bytecode and participants were verified. See [contract provenance and settlement procedure](contracts/README.md).
-
-## Repository
-
-| Directory      | Purpose                                                     |
-| -------------- | ----------------------------------------------------------- |
-| `app/`         | Next.js interface and same-origin API routes                |
-| `src/speech/`  | Browser and streaming speech input                          |
-| `src/signs/`   | Signing provider, free references and video measurement     |
-| `src/stellar/` | Channel validation, metering, vouchers and persistent state |
-| `src/api/`     | Authenticated local and hosted signing services             |
-| `contracts/`   | Soroban contract source provenance and WASM                 |
-| `tests/`       | Application regression tests                                |
-
-## Tests
+| Path           | Purpose                                                                         |
+| -------------- | ------------------------------------------------------------------------------- |
+| `app/`         | Responsive Next.js interface and same-origin API routes                         |
+| `src/speech/`  | Browser speech, segmentation and optional speech relay                          |
+| `src/signs/`   | Free references, SignStream integration and media measurement                   |
+| `src/stellar/` | Channel validation, voucher pricing, access scope, funding and atomic state     |
+| `src/api/`     | Authenticated local and hosted signing services                                 |
+| `supabase/`    | PostgreSQL schema for hosted durability and restricted access                   |
+| `contracts/`   | Upstream Rust sources, pinned WASM and provenance                               |
+| `scripts/`     | Start, test, migration, read-only verification and reviewed transaction tooling |
+| `tests/`       | Application regression tests                                                    |
 
 ```bash
 npm run typecheck
@@ -92,12 +176,18 @@ npm test
 npm run build
 npx playwright install --with-deps chromium
 npm run test:ui
+npm run verify:mainnet
 ```
 
-The application tests cover pricing, budget limits, audio segmentation, signing-provider response validation, payment challenge construction and replay protection. Browser checks exercise input, video, captions, consent and responsive layouts. The upstream Soroban test suite contains 26 contract tests.
+The automated application tests cover exact pricing, quotas, consent, provider/media checks, access-code isolation, signed transaction binding, optimistic concurrency and payment replay. CI browser tests exercise actual free reference playback and captions, plus a **mocked** paid UI response to avoid consuming provider credits. The real Mainnet payment evidence above is separate from those fixtures. The upstream Rust contract suite includes 26 tests covering settlement, closure, invalid signatures and refunds. [GitHub Actions](https://github.com/Mrgtee/conva/actions) runs the application and contract checks.
 
-## Security and accessibility
+## Limitations and next steps
 
-Live signing uses an explicitly authorized, limited operator session. The current channel is for controlled use and the upstream contract is experimental and unaudited. Do not accept third-party funds without security review, production-grade authorization and durable storage. AI-generated BSL may be inaccurate; use qualified human interpreting for high-stakes conversations. See [media attribution and licensing](docs/media-rights.md) for reference footage.
+- BSL generation quality has not been assessed by independent Deaf BSL users or qualified interpreters. Captions are not BSL. Use a qualified interpreter for clinical, legal, emergency or other high-stakes communication, in line with [Signapse's AI governance guidance](https://www.signapse.ai/ai-governance-framework-easy-read).
+- The current product handles completed short English utterances and plays generated segments sequentially. Speech recognition and provider latency vary by browser and connection. Other languages and continuous interpretation are not claimed.
+- Explicit consent is required before sending finalized text to the signing provider; optional speech processing has its own configuration. Do not enter sensitive personal information into the pilot. Reference media attribution is documented [here](docs/media-rights.md).
+- The upstream contract is experimental and unaudited. The founder-sponsored pilot has a strict global request budget, and organisation funding/public registration are deliberately limited. Unattended or large third-party deposits need security review, settlement monitoring and commercial approval.
+
+The next product milestone is a supervised pilot with Deaf BSL users and reception staff. Measure whether signed messages are understood, time from utterance to playback, cost per delivered second, and user-reported accessibility; improve based on that evidence before expanding deployment.
 
 **Powered by Stellar.**
