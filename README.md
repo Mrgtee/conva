@@ -16,16 +16,16 @@ Sources: [UK Government accessible communication formats](https://www.gov.uk/gov
 
 ## What works today
 
-| Feature                                     | Status                                                                                                                       |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| English microphone input and typed messages | Live captions in supported browsers, with typed input as a fallback                                                          |
-| Free BSL references                         | Real attributed dictionary/reference media; no wallet or credentials                                                         |
-| Generated BSL                               | Signapse SignStream generates video from completed English messages, not a fixed phrase library                              |
-| Stellar MPP payment                         | Real Stellar Mainnet USDC channel; duration-based cumulative vouchers and on-chain partial settlement verified               |
-| Hosted service                              | Next.js on Vercel, with durable Supabase state and a funded founder-sponsored session                                        |
-| Team access                                 | Expiring, revocable, request-limited viewer codes; live creation, connection and revocation verified                         |
-| Organisation funding                        | Wallet-connected, separately scoped 1 USDC pilot; invited onboarding verified; separate Mainnet funding confirmation pending |
-| Public self-registration                    | Implemented as a limited pilot, disabled until the separately funded channel is verified                                     |
+| Feature                                     | Status                                                                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| English microphone input and typed messages | Live captions in supported browsers, with typed input as a fallback                                                                  |
+| Free BSL references                         | Real attributed dictionary/reference media; no wallet or credentials                                                                 |
+| Generated BSL                               | Signapse SignStream generates video from completed English messages, not a fixed phrase library                                      |
+| Stellar MPP payment                         | Real Stellar Mainnet USDC channel; duration-based cumulative vouchers and on-chain partial settlement verified                       |
+| Hosted service                              | Next.js on Vercel, with durable Supabase state and a funded founder-sponsored session                                                |
+| Team access                                 | Expiring, revocable, request-limited viewer codes; live creation, connection and revocation verified                                 |
+| Organisation funding                        | Wallet-connected, separately scoped 0.50–1.00 USDC pilot; invited onboarding verified; separate Mainnet funding confirmation pending |
+| Public self-registration                    | Implemented as a limited pilot, disabled until the separately funded channel is verified                                             |
 
 Generated output is asynchronous and segmented by utterance. It is not continuous, frame-synchronous interpretation or a promise of perfect translation.
 

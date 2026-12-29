@@ -1,3 +1,4 @@
+import { parseOrganisationDeposit } from "../../../src/domain/organisation-funding.ts";
 import {
   hostedStores,
   resolveAccess,
@@ -117,8 +118,20 @@ export async function POST(req: Request) {
       return response(await issueOrg(serverStore, data.label));
     if (access.role === "organisation" && organisationsEnabled()) {
       const config = orgConfig();
-      if (data?.action === "prepare" && typeof data.funder === "string")
-        return response(await prepareOrganisation(config, input, data.funder));
+      if (data?.action === "prepare" && typeof data.funder === "string") {
+        const deposit = data.deposit === undefined ? "1" : data.deposit;
+        try {
+          parseOrganisationDeposit(deposit);
+        } catch {
+          return response(
+            { error: "Enter a USDC deposit from 0.50 to 1.00." },
+            400,
+          );
+        }
+        return response(
+          await prepareOrganisation(config, input, data.funder, deposit),
+        );
+      }
       if (data?.action === "submit" && typeof data.signedXdr === "string")
         return response(
           await submitOrganisation(config, input, data.signedXdr),

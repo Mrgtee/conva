@@ -7,7 +7,7 @@ import {
 import { Asset, Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
 import type { Store } from "mppx";
 import { accessKey, type Org } from "./access.ts";
-import { ORG_DEPOSIT } from "./organisations.ts";
+import { MIN_ORGANISATION_DEPOSIT } from "../domain/organisation-funding.ts";
 import { USDC_ISSUER } from "./network.ts";
 type Challenge = {
   wallet: string;
@@ -118,9 +118,9 @@ export async function registerWallet(
     );
     if (
       !balance.balanceEntry?.authorized ||
-      BigInt(balance.balanceEntry.amount) < ORG_DEPOSIT
+      BigInt(balance.balanceEntry.amount) < MIN_ORGANISATION_DEPOSIT
     )
-      throw new Error("Wallet needs at least 1 USDC before registration");
+      throw new Error("Wallet needs at least 0.50 USDC before registration");
   }
   const consumed = await config.store.update(
     "conva:registration:used:" +

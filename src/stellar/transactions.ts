@@ -1,3 +1,7 @@
+import {
+  MIN_ORGANISATION_DEPOSIT,
+  MAX_ORGANISATION_DEPOSIT,
+} from "../domain/organisation-funding.ts";
 import { createHash, randomBytes } from "node:crypto";
 import {
   Address,
@@ -31,7 +35,9 @@ export function openChannel(params: OpenChannelParams): xdr.Operation {
 export function openOrganisationChannel(
   params: OpenChannelParams,
 ): xdr.Operation {
-  return buildChannel(params, 10000000n);
+  if (params.depositUnits < MIN_ORGANISATION_DEPOSIT)
+    throw new Error("Organisation pilot deposit must be at least 0.50 USDC");
+  return buildChannel(params, MAX_ORGANISATION_DEPOSIT);
 }
 function buildChannel(
   params: OpenChannelParams,

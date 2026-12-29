@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { formatUsdc } from "../../src/domain/pricing";
+import { parseOrganisationDeposit } from "../../src/domain/organisation-funding";
 
 type Plan = {
   status: string;
@@ -49,6 +50,7 @@ export default function Sessions() {
       .then((r) => setPublicSignup(r.enabled === true))
       .catch(() => {});
   }, []);
+  const [deposit, setDeposit] = useState("1.00");
   const [exitPlan, setExitPlan] = useState<ExitPlan | null>(null);
   const [exitConsent, setExitConsent] = useState(false);
   const [token, setToken] = useState(""),
@@ -100,6 +102,9 @@ export default function Sessions() {
       setConsent(false);
       setSession(s);
       setPlan(s.plan ?? null);
+      setDeposit(
+        s.plan?.capUnits ? formatUsdc(BigInt(s.plan.capUnits)) : "1.00",
+      );
       setIssued("");
       setMessage(
         s.role === "viewer"
@@ -187,7 +192,9 @@ export default function Sessions() {
   }
   async function prepare() {
     await perform(async () => {
-      const p = await api({ action: "prepare", funder: wallet });
+      parseOrganisationDeposit(deposit);
+      const p = await api({ action: "prepare", funder: wallet, deposit });
+      if (p.capUnits) setDeposit(formatUsdc(BigInt(p.capUnits)));
       setPlan(p);
       setConsent(false);
       setMessage(
@@ -303,7 +310,7 @@ export default function Sessions() {
             <div className="issued-code">
               <h2>Create your organisation</h2>
               <p>
-                Connect a Stellar Mainnet wallet with at least 1 USDC. Verify
+                Connect a Stellar Mainnet wallet with at least 0.50 USDC. Verify
                 wallet ownership first; no payment is made until you approve the
                 separate funding transaction. Pilot spaces are limited.
               </p>
@@ -558,7 +565,7 @@ export default function Sessions() {
                   requests your wallet private key.
                 </p>
                 <p className="small">
-                  Controlled pilot: 1 USDC maximum deposit, 0.04 USDC per
+                  Controlled pilot: choose 0.50–1.00 USDC, 0.04 USDC per
                   generated second. The upstream channel contract is
                   experimental and unaudited. Do not deposit funds you cannot
                   afford to lock or lose. Unused balance can be refunded through
@@ -574,9 +581,30 @@ export default function Sessions() {
                 </button>
                 {wallet && <p className="session-address">{wallet}</p>}
                 {wallet && plan?.status !== "submitted" && (
-                  <button className="primary" disabled={busy} onClick={prepare}>
-                    Prepare funding transaction
-                  </button>
+                  <>
+                    <label htmlFor="organisation-deposit">Deposit (USDC)</label>
+                    <input
+                      id="organisation-deposit"
+                      inputMode="decimal"
+                      value={deposit}
+                      disabled={
+                        busy ||
+                        (plan?.status === "prepared" &&
+                          (plan.expires ?? 0) * 1000 > Date.now())
+                      }
+                      onChange={(event) => {
+                        setDeposit(event.target.value);
+                        setConsent(false);
+                      }}
+                    />
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={prepare}
+                    >
+                      Prepare funding transaction
+                    </button>
+                  </>
                 )}
                 {plan?.status === "prepared" && (
                   <div className="funding-review">

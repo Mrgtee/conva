@@ -22,6 +22,7 @@ import {
 import {
   organisationCommitment,
   verifySignedOrganisation,
+  prepareOrganisation,
   ORG_DEPOSIT,
   ORG_RATE,
 } from "../src/stellar/organisations.ts";
@@ -30,6 +31,10 @@ import {
   openChannel,
 } from "../src/stellar/transactions.ts";
 import { quoteSupportedSegment } from "../src/domain/pricing.ts";
+import {
+  parseOrganisationDeposit,
+  MIN_ORGANISATION_DEPOSIT,
+} from "../src/domain/organisation-funding.ts";
 
 test("viewer codes are private, independently scoped, limited and revocable by their owner", async () => {
   const store = Store.memory();
@@ -87,6 +92,74 @@ test("global provider budget includes prior use and cannot be multiplied by orga
   assert.equal(granted.filter(Boolean).length, 7);
   assert.equal(await store.get("conva:provider:global"), 10);
 });
+test("organisation deposits are exact, bounded, and default to the existing cap", () => {
+  assert.equal(parseOrganisationDeposit(), ORG_DEPOSIT);
+  assert.equal(parseOrganisationDeposit("0.95"), 9500000n);
+  assert.equal(
+    parseOrganisationDeposit("0.5000001"),
+    MIN_ORGANISATION_DEPOSIT + 1n,
+  );
+  for (const invalid of [
+    "0.4999999",
+    "1.0000001",
+    "0.95000001",
+    "1e0",
+    "",
+    "NaN",
+    0.95,
+    null,
+  ])
+    assert.throws(() => parseOrganisationDeposit(invalid), /0.50 to 1.00/);
+});
+test("organisation funding prepares the chosen amount once and preserves the approved plan", async () => {
+  const store = Store.memory();
+  const recipient = Keypair.random().publicKey();
+  const funder = Keypair.random().publicKey();
+  const { token } = await issueOrg(store, "Funded reception");
+  let simulations = 0;
+  const server = {
+    async getNetwork() {
+      return { passphrase: Networks.PUBLIC };
+    },
+    async getTrustline(address: string) {
+      return {
+        flags: () => 1,
+        limit: () => "100000000",
+        balance: () => (address === recipient ? "0" : "9830408"),
+      };
+    },
+    async getAccount(address: string) {
+      return new Account(address, "100");
+    },
+    async getFeeStats() {
+      return { sorobanInclusionFee: { p95: "100" } };
+    },
+    async prepareTransaction(tx: unknown) {
+      simulations++;
+      return tx;
+    },
+  } as unknown as rpc.Server;
+  const config = {
+    store,
+    server,
+    recipient,
+    secret: "s".repeat(64),
+    rpcUrl: "https://rpc.example.com",
+  };
+  await assert.rejects(
+    prepareOrganisation(config, token, funder, "1"),
+    /insufficient/,
+  );
+  assert.equal(simulations, 0);
+  const plan = await prepareOrganisation(config, token, funder, "0.95");
+  assert.equal(plan.status, "prepared");
+  assert.equal(plan.capUnits, "9500000");
+  assert.equal(simulations, 1);
+  const same = await prepareOrganisation(config, token, funder, "0.5");
+  assert.equal(same.capUnits, "9500000");
+  assert.equal(same.hash, plan.hash);
+  assert.equal(simulations, 1);
+});
 test("organisation wallet authorization binds exact transaction, signer, fee and deadline", () => {
   const funder = Keypair.random(),
     recipient = Keypair.random(),
@@ -112,11 +185,24 @@ test("organisation wallet authorization binds exact transaction, signer, fee and
       openOrganisationChannel({ ...params, depositUnits: ORG_DEPOSIT + 1n }),
     /1 USDC/,
   );
+  assert.throws(
+    () =>
+      openOrganisationChannel({
+        ...params,
+        depositUnits: MIN_ORGANISATION_DEPOSIT - 1n,
+      }),
+    /0.50 USDC/,
+  );
   const tx = new TransactionBuilder(new Account(funder.publicKey(), "100"), {
     networkPassphrase: Networks.PUBLIC,
     fee: "100",
   })
-    .addOperation(openOrganisationChannel(params))
+    .addOperation(
+      openOrganisationChannel({
+        ...params,
+        depositUnits: parseOrganisationDeposit("0.95"),
+      }),
+    )
     .setTimeout(300)
     .build();
   const org: Org = {
@@ -128,6 +214,7 @@ test("organisation wallet authorization binds exact transaction, signer, fee and
     transactionHash: tx.hash().toString("hex"),
     transactionExpires: Number(tx.timeBounds?.maxTime),
     feeStroops: tx.fee,
+    capUnits: "9500000",
   };
   assert.throws(() => verifySignedOrganisation(org, tx.toXDR()), /exact/);
   tx.sign(funder);

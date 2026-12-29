@@ -21,7 +21,12 @@ import {
 } from "./network.ts";
 import { openOrganisationChannel } from "./transactions.ts";
 
-export const ORG_DEPOSIT = 10000000n;
+import {
+  MAX_ORGANISATION_DEPOSIT,
+  parseOrganisationDeposit,
+} from "../domain/organisation-funding.ts";
+
+export const ORG_DEPOSIT = MAX_ORGANISATION_DEPOSIT;
 export const ORG_RATE = 400n; // 0.04 USDC per generated second
 export const ORG_REFUND_LEDGERS = 17280;
 const MAX_FEE = 1000000n; // 0.1 XLM; wallet displays exact simulated fee
@@ -79,6 +84,7 @@ export async function prepareOrganisation(
   config: Config,
   token: string,
   funder: string,
+  deposit: unknown = "1",
 ) {
   const current = await org(config, token);
   if (config.founderChannel && config.providerLimit !== undefined) {
@@ -121,6 +127,16 @@ export async function prepareOrganisation(
     throw new Error(
       "Recipient trustline cannot accept the authorised pilot channels",
     );
+  const depositUnits = parseOrganisationDeposit(deposit);
+  const funderLine = await config.server.getTrustline(
+    funder,
+    new Asset("USDC", USDC_ISSUER),
+  );
+  if (
+    !(funderLine.flags() & 1) ||
+    BigInt(funderLine.balance().toString()) < depositUnits
+  )
+    throw new Error("Funding wallet has insufficient authorised USDC");
   const account = await config.server.getAccount(funder);
   const feeStats = await config.server.getFeeStats();
   const fee = BigInt(feeStats.sorobanInclusionFee.p95);
@@ -134,7 +150,7 @@ export async function prepareOrganisation(
         funder,
         recipient: config.recipient,
         commitmentKey: commitment.publicKey(),
-        depositUnits: ORG_DEPOSIT,
+        depositUnits,
         refundWaitLedgers: ORG_REFUND_LEDGERS,
       }),
     )
@@ -160,7 +176,7 @@ export async function prepareOrganisation(
     funder,
     commitmentKey: commitment.publicKey(),
     nonce,
-    capUnits: ORG_DEPOSIT.toString(),
+    capUnits: depositUnits.toString(),
     transactionHash: transaction.hash().toString("hex"),
     transactionXdr: transaction.toXDR(),
     feeStroops: transaction.fee,
