@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import {
+  Asset,
   Contract,
   Keypair,
   Networks,
@@ -16,6 +17,7 @@ import {
   inspectFundedChannel,
   readWithdrawnUnits,
   USDC_SAC,
+  USDC_ISSUER,
 } from "./network.ts";
 import { openOrganisationChannel } from "./transactions.ts";
 
@@ -106,6 +108,19 @@ export async function prepareOrganisation(
     throw new Error("Wrong network");
   const nonce = randomBytes(32).toString("hex");
   const commitment = organisationCommitment(config.secret, nonce);
+  const recipientLine = await config.server.getTrustline(
+    config.recipient,
+    new Asset("USDC", USDC_ISSUER),
+  );
+  if (
+    !(recipientLine.flags() & 1) ||
+    BigInt(recipientLine.limit().toString()) -
+      BigInt(recipientLine.balance().toString()) <
+      ORG_DEPOSIT * 5n
+  )
+    throw new Error(
+      "Recipient trustline cannot accept the authorised pilot channels",
+    );
   const account = await config.server.getAccount(funder);
   const feeStats = await config.server.getFeeStats();
   const fee = BigInt(feeStats.sorobanInclusionFee.p95);
@@ -128,6 +143,17 @@ export async function prepareOrganisation(
   const transaction = await config.server.prepareTransaction(draft);
   if (BigInt(transaction.fee) > MAX_FEE)
     throw new Error("Network fee exceeds the pilot limit");
+  const allocated = await config.store.update(
+    "conva:org:funding-slots",
+    (value) => {
+      const owners = Array.isArray(value) ? (value as string[]) : [];
+      const owner = accessKey(token);
+      if (owners.includes(owner)) return { op: "noop", result: true };
+      if (owners.length >= 5) return { op: "noop", result: false };
+      return { op: "set", value: [...owners, owner], result: true };
+    },
+  );
+  if (!allocated) throw new Error("Organisation pilot capacity reached");
   const prepared: Org = {
     ...current,
     status: "prepared",
