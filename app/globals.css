@@ -1190,6 +1190,17 @@ p {
   }
   .nav {
     padding: 11px 18px;
+    gap: 10px;
+  }
+  .nav nav {
+    gap: 14px;
+  }
+  .nav nav a {
+    font-size: 12px;
+  }
+  .nav-action {
+    font-size: 12px;
+    padding: 9px 11px;
   }
 }
 @media (max-width: 760px) {
@@ -1595,4 +1606,11 @@ p {
     width: 100%;
     justify-content: center;
   }
+}
+
+#stellar-proof .step .text-link {
+  margin-top: 12px;
+  display: inline-flex;
+  font-size: 12px;
+  text-wrap: balance;
 }

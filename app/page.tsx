@@ -992,6 +992,69 @@ export default function Home() {
           </article>
         </div>
       </section>
+      <section
+        className="how"
+        id="stellar-proof"
+        aria-labelledby="stellar-proof-heading"
+      >
+        <div className="section-heading">
+          <div>
+            <div className="eyebrow">VERIFIED ON STELLAR MAINNET</div>
+            <h2 id="stellar-proof-heading">Access, with proof.</h2>
+            <p>
+              A real sponsor-funded signing session. The payments below are
+              historical transactions you can verify on the public network.
+            </p>
+          </div>
+        </div>
+        <div className="steps">
+          <article className="step card">
+            <span className="step-index">CHANNEL FUNDED</span>
+            <h3>0.10 USDC</h3>
+            <p>Native Stellar USDC deposited into a Soroban payment channel.</p>
+            <a
+              className="text-link"
+              href="https://stellar.expert/explorer/public/tx/5cf55b91554f73338d8c144d4ded67f2046bcb2f817ed81b85f36c836ab20f59"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View funding transaction ↗
+            </a>
+          </article>
+          <article className="step card">
+            <span className="step-index">ACTUAL SIGNING TIME</span>
+            <h3>2.167 seconds</h3>
+            <p>
+              Generated BSL for “Please meet me at the station”, measured before
+              the voucher was authorized.
+            </p>
+            <a
+              className="text-link"
+              href="https://github.com/Mrgtee/conva#stellar-mainnet-evidence"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View verification details ↗
+            </a>
+          </article>
+          <article className="step card">
+            <span className="step-index">SETTLED ON-CHAIN</span>
+            <h3>0.002167 USDC</h3>
+            <p>
+              The measured signing cost was settled on Mainnet. The channel
+              remained open for further use.
+            </p>
+            <a
+              className="text-link"
+              href="https://stellar.expert/explorer/public/tx/d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View settlement transaction ↗
+            </a>
+          </article>
+        </div>
+      </section>
       <section className="about" id="about">
         <div className="about-panel card">
           <div className="about-mark">
@@ -1026,6 +1089,7 @@ export default function Home() {
           <a href="#workspace">Workspace</a>
           <a href="#how-it-works">How it works</a>
           <a href="#about">About</a>
+          <a href="#stellar-proof">Stellar proof</a>
         </div>
         <a
           className="stellar-footer"

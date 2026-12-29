@@ -150,7 +150,9 @@ try {
   for (const viewport of [
     { width: 360, height: 800 },
     { width: 390, height: 844 },
+    { width: 761, height: 1024 },
     { width: 768, height: 1024 },
+    { width: 820, height: 1180 },
     { width: 1024, height: 768 },
     { width: 1366, height: 768 },
     { width: 1440, height: 1000 },
@@ -175,6 +177,19 @@ try {
       .getByRole("heading", { name: "From speech to sign." })
       .waitFor();
     await device.getByRole("link", { name: "Powered by Stellar" }).waitFor();
+    await device
+      .getByRole("link", { name: "Stellar proof", exact: true })
+      .click();
+    await device
+      .getByRole("heading", { name: "Access, with proof." })
+      .waitFor();
+    const settlementLink = device.getByRole("link", {
+      name: /View settlement transaction/,
+    });
+    assert.match(
+      await settlementLink.getAttribute("href"),
+      /d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741$/,
+    );
     await device.close();
   }
   console.log(
