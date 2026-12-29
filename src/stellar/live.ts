@@ -3,7 +3,11 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { Challenge, Credential, type Store } from "mppx";
 import { Mppx } from "mppx/client";
 import { stellar } from "@stellar/mpp/channel/client";
-import { quoteSupportedSegment, STELLAR_NETWORK } from "../domain/pricing.ts";
+import {
+  quoteSupportedSegment,
+  STELLAR_NETWORK,
+  USDC_UNITS_PER_MILLISECOND,
+} from "../domain/pricing.ts";
 import { type ChannelPolicy, readWithdrawnUnits } from "./network.ts";
 import { type createProvider, type PreparedSegment } from "./provider.ts";
 import { type SignStream } from "../signs/signstream.ts";
@@ -25,6 +29,8 @@ export function createLiveService(config: {
   provider: ReturnType<typeof createProvider>;
   signing: SignStream;
   maxRequests: number;
+  beforeGeneration?: () => Promise<boolean>;
+  minimumRemainingUnits?: bigint;
 }) {
   const { policy, clientStore, serverStore, provider, signing } = config;
   const key = Keypair.fromSecret(config.commitmentSecret);
@@ -81,7 +87,10 @@ export function createLiveService(config: {
       if (before?.pending) throw new Error("Payment recovery required");
       const total = BigInt(before?.total ?? "0");
       if (!record) {
-        if (total >= policy.capUnits)
+        if (
+          total >= policy.capUnits ||
+          policy.capUnits - total < (config.minimumRemainingUnits ?? 1n)
+        )
           throw new Error("Session budget exhausted");
         const claimed = await serverStore.update(recordKey, (current) =>
           current
@@ -101,6 +110,10 @@ export function createLiveService(config: {
         });
         if (!permitted)
           throw new Error("Authorized provider request limit exhausted");
+        if (config.beforeGeneration && !(await config.beforeGeneration())) {
+          await serverStore.delete(recordKey);
+          throw new Error("Shared provider or invite budget exhausted");
+        }
         const generated = await signing.generate(text.trim());
         const media = await measureGeneratedMedia(generated.mediaUrl);
         const segment = {
@@ -127,6 +140,7 @@ export function createLiveService(config: {
           total,
           policy.capUnits,
           true,
+          policy.rateUnitsPerMillisecond,
         );
         const challenge = Challenge.fromResponse(response);
         const req = challenge.request as {
@@ -186,7 +200,10 @@ export function createLiveService(config: {
           network: STELLAR_NETWORK,
           channel: policy.channel,
           durationMs: segment.durationMs,
-          chargedUnits: (BigInt(segment.durationMs) * 10n).toString(),
+          chargedUnits: (
+            BigInt(segment.durationMs) *
+            (policy.rateUnitsPerMillisecond ?? USDC_UNITS_PER_MILLISECOND)
+          ).toString(),
           cumulativeUnits: result.cumulativeUnits,
           receipt,
           recovered: !!result.recovered,
@@ -214,6 +231,9 @@ export function createLiveService(config: {
     const requested = await serverStore.get(counterKey);
     return {
       channel: policy.channel,
+      rateUnitsPerMillisecond: (
+        policy.rateUnitsPerMillisecond ?? USDC_UNITS_PER_MILLISECOND
+      ).toString(),
       cumulativeUnits: total.toString(),
       settledUnits: withdrawn.toString(),
       capUnits: policy.capUnits.toString(),

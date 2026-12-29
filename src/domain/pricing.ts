@@ -8,18 +8,18 @@ export function quoteSupportedSegment(
   currentUnits: bigint,
   capUnits: bigint,
   supported: boolean,
+  rateUnitsPerMillisecond = USDC_UNITS_PER_MILLISECOND,
 ): Quote {
   if (
     !Number.isSafeInteger(durationMs) ||
     durationMs < 0 ||
     currentUnits < 0n ||
-    capUnits < currentUnits
+    capUnits < currentUnits ||
+    rateUnitsPerMillisecond <= 0n
   ) {
     throw new RangeError("Invalid segment duration or budget");
   }
-  const units = supported
-    ? BigInt(durationMs) * USDC_UNITS_PER_MILLISECOND
-    : 0n;
+  const units = supported ? BigInt(durationMs) * rateUnitsPerMillisecond : 0n;
   const nextCumulativeUnits = currentUnits + units;
   if (nextCumulativeUnits > capUnits) throw new RangeError("Budget exceeded");
   return { units, nextCumulativeUnits };

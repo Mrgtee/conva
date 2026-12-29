@@ -25,6 +25,7 @@ export type ChannelPolicy = {
   commitmentKey: string;
   rpcUrl: string;
   capUnits: bigint;
+  rateUnitsPerMillisecond?: bigint;
 };
 
 export function validatePolicy(policy: ChannelPolicy): void {
@@ -41,6 +42,12 @@ export function validatePolicy(policy: ChannelPolicy): void {
     policy.recipient === policy.commitmentKey
   )
     throw new Error("Use separate funder, recipient and commitment keys");
+  if (
+    policy.rateUnitsPerMillisecond !== undefined &&
+    (policy.rateUnitsPerMillisecond < 1n ||
+      policy.rateUnitsPerMillisecond > 400n)
+  )
+    throw new Error("Invalid metered rate");
   if (policy.capUnits <= 0n) throw new Error("Explicit positive cap required");
   if (new URL(policy.rpcUrl).protocol !== "https:")
     throw new Error("HTTPS RPC required");
@@ -95,13 +102,16 @@ export async function inspectFundedChannel(policy: ChannelPolicy) {
     rpcUrl: policy.rpcUrl,
     network: STELLAR_NETWORK,
   });
+  const settled = policy.rateUnitsPerMillisecond
+    ? await readWithdrawnUnits(policy)
+    : 0n;
   if (
     state.token !== USDC_SAC ||
     state.from !== policy.funder ||
     state.to !== policy.recipient ||
     state.closeEffectiveAtLedger !== null ||
     state.refundWaitingPeriod < 720 ||
-    state.balance < policy.capUnits
+    state.balance + settled < policy.capUnits
   )
     throw new Error(
       "Channel does not match the approved funding, currency, recipient or lifecycle policy",

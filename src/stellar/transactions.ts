@@ -17,14 +17,26 @@ export function uploadChannel(wasm: Buffer) {
     throw new Error("Unrecognized channel WASM");
   return Operation.uploadContractWasm({ wasm });
 }
-export function openChannel(params: {
+type OpenChannelParams = {
   funder: string;
   recipient: string;
   commitmentKey: string;
   depositUnits: bigint;
   refundWaitLedgers: number;
   salt?: Buffer;
-}): xdr.Operation {
+};
+export function openChannel(params: OpenChannelParams): xdr.Operation {
+  return buildChannel(params, 1000000n);
+}
+export function openOrganisationChannel(
+  params: OpenChannelParams,
+): xdr.Operation {
+  return buildChannel(params, 10000000n);
+}
+function buildChannel(
+  params: OpenChannelParams,
+  maximum: bigint,
+): xdr.Operation {
   const {
     funder,
     recipient,
@@ -38,8 +50,12 @@ export function openChannel(params: {
     new Set([funder, recipient, commitmentKey]).size !== 3
   )
     throw new Error("Separate valid public keys required");
-  if (depositUnits <= 0n || depositUnits > 1000000n)
-    throw new Error("Operator channel deposit must not exceed 0.10 USDC");
+  if (depositUnits <= 0n || depositUnits > maximum)
+    throw new Error(
+      maximum === 1000000n
+        ? "Operator channel deposit must not exceed 0.10 USDC"
+        : "Organisation pilot deposit must not exceed 1 USDC",
+    );
   if (
     !Number.isSafeInteger(refundWaitLedgers) ||
     refundWaitLedgers < 720 ||
@@ -68,11 +84,12 @@ function channelSettlement(
   channel: string,
   cumulativeUnits: bigint,
   signature: string,
+  maxAmount = 1000000n,
 ): xdr.Operation {
   if (
     !StrKey.isValidContract(channel) ||
     cumulativeUnits < 0n ||
-    cumulativeUnits > 1000000n ||
+    cumulativeUnits > maxAmount ||
     !/^[a-fA-F0-9]{128}$/.test(signature)
   )
     throw new Error("Invalid closure parameters");
@@ -103,3 +120,17 @@ export function usdcTrustline() {
   });
 }
 export const PUBLIC_NETWORK = Networks.PUBLIC;
+
+export function settleOrganisationChannel(
+  channel: string,
+  cumulativeUnits: bigint,
+  signature: string,
+) {
+  return channelSettlement(
+    "settle",
+    channel,
+    cumulativeUnits,
+    signature,
+    10000000n,
+  );
+}

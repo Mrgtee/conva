@@ -95,6 +95,7 @@ export function createProvider(
         BigInt(state.total),
         policy.capUnits,
         true,
+        policy.rateUnitsPerMillisecond,
       );
     } catch {
       return bad(409, "Budget exhausted or invalid quote");
