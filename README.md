@@ -16,16 +16,16 @@ Sources: [UK Government accessible communication formats](https://www.gov.uk/gov
 
 ## What works today
 
-| Feature                                     | Status                                                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| English microphone input and typed messages | Live captions in supported browsers, with typed input as a fallback                                                                  |
-| Free BSL references                         | Real attributed dictionary/reference media; no wallet or credentials                                                                 |
-| Generated BSL                               | Signapse SignStream generates video from completed English messages, not a fixed phrase library                                      |
-| Stellar MPP payment                         | Real Stellar Mainnet USDC channel; duration-based cumulative vouchers and on-chain partial settlement verified                       |
-| Hosted service                              | Next.js on Vercel, with durable Supabase state and a funded founder-sponsored session                                                |
-| Team access                                 | Expiring, revocable, request-limited viewer codes; live creation, connection and revocation verified                                 |
-| Organisation funding                        | Wallet-connected, separately scoped 0.50–1.00 USDC pilot; invited onboarding verified; separate Mainnet funding confirmation pending |
-| Public self-registration                    | Implemented as a limited pilot, disabled until the separately funded channel is verified                                             |
+| Feature                                     | Status                                                                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| English microphone input and typed messages | Live captions in supported browsers, with typed input as a fallback                                                               |
+| Free BSL references                         | Real attributed dictionary/reference media; no wallet or credentials                                                              |
+| Generated BSL                               | Signapse SignStream generates video from completed English messages, not a fixed phrase library                                   |
+| Stellar MPP payment                         | Two real Stellar Mainnet USDC channels; duration-based cumulative vouchers and on-chain partial settlements verified              |
+| Hosted service                              | Next.js on Vercel, with durable Supabase state, sponsored and organisation-funded sessions                                        |
+| Team access                                 | Expiring, revocable, request-limited viewer codes; live creation, connection and revocation verified                              |
+| Organisation funding                        | Wallet-connected, separately scoped 0.50–1.00 USDC pilot; actual 0.95 USDC funding and 0.12 USDC settlement confirmed             |
+| Public self-registration                    | Controlled wallet-authenticated pilot for up to three registrations, with shared provider quota and a five-channel capacity limit |
 
 Generated output is asynchronous and segmented by utterance. It is not continuous, frame-synchronous interpretation or a promise of perfect translation.
 
@@ -47,6 +47,16 @@ Generated output is asynchronous and segmented by utterance. It is not continuou
 5. A voucher may be verified while on-chain settlement is pending. These are deliberately shown as different states.
 
 Access codes are private, expire, and can be revoked. Do not put a sponsor credential in a public README or a URL. Judges who want to test a new paid generation can obtain a limited code from the submission team.
+
+### Set up an organisation
+
+1. Open [For organisations](https://conva-ten.vercel.app/sessions) and create or recover the organisation's private admin code using a supported Stellar Mainnet wallet. New public pilot registrations are limited.
+2. Connect the wallet, select 0.50–1.00 USDC and review the exact channel deposit, XLM network fee and refund conditions. Sign only if you agree.
+3. Once the channel is confirmed, choose **Invite your team**, enter a label and set a translation limit and expiry. Create a private viewer code.
+4. Staff and visitors enter that code in the signing workspace; they need neither a wallet nor access to the admin code.
+5. Monitor the signing budget and settlement status. To close an organisation channel, follow the [organisation lifecycle guide](docs/ORGANISATIONS.md).
+
+The public pilot is not unlimited paid access. The global generation budget also covers founder-sponsored signing. The contract is experimental and unaudited; only use a small, approved amount.
 
 ## How it works
 
@@ -86,7 +96,7 @@ This is a use of programmable payments to make accessibility a metered service, 
 | Founder-sponsored   | 0.001 USDC                | Subsidised controlled evaluation        |
 | Organisation-funded | 0.04 USDC                 | Proposed pilot rate, 1 USDC channel cap |
 
-A 2.167-second founder-sponsored signing video was charged 0.002167 USDC exactly. Generated milliseconds map to integer USDC base units (one USDC is 10,000,000 base units); no floating-point rounding is used in vouchers. An organisation-funded 2.167-second video would be 0.08668 USDC at the pilot rate.
+A 2.167-second founder-sponsored signing video was charged 0.002167 USDC exactly. Generated milliseconds map to integer USDC base units (one USDC is 10,000,000 base units); no floating-point rounding is used in vouchers. A real organisation-funded 3-second video was charged 0.12 USDC at the pilot rate.
 
 SignStream provider credits are separate from the Stellar ledger. The listed [provider pricing](https://www.signapse.ai/signstream-pricing) is volume-dependent; actual production unit costs, minimum purchase, commercial terms, and sustainable rates require validation. The founder rate is subsidised, not a claim of profitability. The organisation rate is an initial hypothesis, not validated revenue.
 
@@ -109,13 +119,28 @@ A real request, “Please meet me at the station,” produced a 2.167-second BSL
 
 Receipt checksum (SHA-256): `e1d031be7d2bd120d528017be609730970f2d522534ce06b28ba4985832ee9b7`.
 
-After installing dependencies, independently verify the exact successful funding and settlement transactions, amounts, asset issuer, participants and vendored WASM hash using:
+### Independently funded organisation: 29 December 2026
+
+| Resource                                      | Proof                                                                                                                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Separate organisation channel                 | [CBI5QOXRRNF2I5KAUVVDQYVPHJPUIPOLUTJNY4AU2XUP4I6FPGPPD5PR](https://stellar.expert/explorer/public/contract/CBI5QOXRRNF2I5KAUVVDQYVPHJPUIPOLUTJNY4AU2XUP4I6FPGPPD5PR) |
+| 0.95 USDC channel opening, ledger 66249475    | [3d7d04fa…a486](https://stellar.expert/explorer/public/tx/3d7d04fadd9df683b119c0a6b6b719bcd2b9ea043dd3d3b036d8414bad13a486)                                          |
+| 0.12 USDC partial settlement, ledger 66249548 | [c12c32c2…3c89](https://stellar.expert/explorer/public/tx/c12c32c20a74457d2b94951318b4ee65ca96bb1c6af726f2c2a96992067c3c89)                                          |
+
+A new English request, “Where is the nearest train station?”, was sent to the actual hosted service. It returned a generated 1920 × 1080 BSL video after approximately 15 seconds. Its independently measured duration was exactly 3 seconds. The organisation voucher authorized 1,200,000 USDC base units (0.12 USDC), and replay recovered the identical receipt without another generation or charge. The recipient then settled the voucher on Mainnet; the channel was independently verified still open with 0.83 USDC remaining.
+
+Receipt SHA-256: `7b4d849a57de30b9ee4cc077cc1da5f06a63456f8ae375d071a341a0fdeebb1a`.
+Generated media SHA-256: `191388bb3497968af35b5eb91d9e571497be77c05f4baa8e05f9a6dc3da1392c`.
+
+These are observed results from one real generation, not a general latency or translation-quality benchmark. The organisation and founder have independent channel state. The ten-request shared provider budget remains intentionally limited; contact the team for available evaluation access.
+
+After installing dependencies, independently verify the exact successful funding and settlement transactions for both channels, amounts, asset issuer, participants and vendored WASM hash using:
 
 ```bash
 npm run verify:mainnet
 ```
 
-This is read-only, queries public Stellar Horizon and requires no secrets. An optional HTTPS Mainnet `STELLAR_RPC_URL` additionally checks the currently open channel's WASM, asset, participants and balance. See [contract provenance](contracts/README.md). The on-chain code is a compiled, source-pinned build of [Stellar's upstream one-way-channel](https://github.com/stellar-experimental/one-way-channel/tree/25dea1b303495a7a4184af7605bbb7671ff08da6), not a custom contract claimed to have been written from scratch.
+This is read-only, queries public Stellar Horizon and requires no secrets. An optional HTTPS Mainnet `STELLAR_RPC_URL` additionally checks the currently open channels' WASM, asset, participants and balances. See [contract provenance](contracts/README.md). The on-chain code is a compiled, source-pinned build of [Stellar's upstream one-way-channel](https://github.com/stellar-experimental/one-way-channel/tree/25dea1b303495a7a4184af7605bbb7671ff08da6), not a custom contract claimed to have been written from scratch.
 
 ## How to run
 
@@ -186,7 +211,7 @@ The automated application tests cover exact pricing, quotas, consent, provider/m
 - BSL generation quality has not been assessed by independent Deaf BSL users or qualified interpreters. Captions are not BSL. Use a qualified interpreter for clinical, legal, emergency or other high-stakes communication, in line with [Signapse's AI governance guidance](https://www.signapse.ai/ai-governance-framework-easy-read).
 - The current product handles completed short English utterances and plays generated segments sequentially. Speech recognition and provider latency vary by browser and connection. Other languages and continuous interpretation are not claimed.
 - Explicit consent is required before sending finalized text to the signing provider; optional speech processing has its own configuration. Do not enter sensitive personal information into the pilot. Reference media attribution is documented [here](docs/media-rights.md).
-- The upstream contract is experimental and unaudited. The founder-sponsored pilot has a strict global request budget, and organisation funding/public registration are deliberately limited. Unattended or large third-party deposits need security review, settlement monitoring and commercial approval.
+- The upstream contract is experimental and unaudited. The founder-sponsored and organisation-funded pilots share a strict global request budget. Organisation funding and public registration remain deliberately limited. Unattended or large third-party deposits need security review, settlement monitoring and commercial approval.
 
 The next product milestone is a supervised pilot with Deaf BSL users and reception staff. Measure whether signed messages are understood, time from utterance to playback, cost per delivered second, and user-reported accessibility; improve based on that evidence before expanding deployment.
 

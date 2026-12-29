@@ -14,6 +14,10 @@ const funder = "GAGEL4ZLJPGBGHZKNLJQVCZR7NSONRER7VR2VAZC7IQUPZGP2XEDIKWL";
 const recipient = "GC365LM2DAV253Q6FGFC474WGTSSBVWYBRLPEE3H6L3JXS7EDYN7FAOM";
 const commitmentKey =
   "GAG3GK3GYOX35THFLG3UEKDBRPBVLGC3UENIKVEVAUFRO7N4ODKWV2TO";
+const organisationChannel =
+  "CBI5QOXRRNF2I5KAUVVDQYVPHJPUIPOLUTJNY4AU2XUP4I6FPGPPD5PR";
+const organisationCommitmentKey =
+  "GCLVDBAJICBFPT7OKHJGMUWWUBVXF6WNKLL3H4Q5BFZYL3GG6SE2PKG7";
 
 type Transfer = {
   type: string;
@@ -45,18 +49,32 @@ async function horizon<T>(path: string): Promise<T> {
 
 const expected = [
   {
-    label: "Channel funding",
+    label: "Founder channel funding",
     hash: "5cf55b91554f73338d8c144d4ded67f2046bcb2f817ed81b85f36c836ab20f59",
     from: funder,
     to: channel,
     amount: "0.1000000",
   },
   {
-    label: "Partial settlement",
+    label: "Founder partial settlement",
     hash: "d3bc2b112aeebf15305e41e3f6e072c49468b1efd692f1f91d8531d204c2c741",
     from: channel,
     to: recipient,
     amount: "0.0021670",
+  },
+  {
+    label: "Organisation channel funding",
+    hash: "3d7d04fadd9df683b119c0a6b6b719bcd2b9ea043dd3d3b036d8414bad13a486",
+    from: funder,
+    to: organisationChannel,
+    amount: "0.9500000",
+  },
+  {
+    label: "Organisation partial settlement",
+    hash: "c12c32c20a74457d2b94951318b4ee65ca96bb1c6af726f2c2a96992067c3c89",
+    from: organisationChannel,
+    to: recipient,
+    amount: "0.1200000",
   },
 ];
 const wasmHash = createHash("sha256")
@@ -104,21 +122,35 @@ for (const item of expected) {
 // Optional current-state check, not required to verify historical transactions.
 // Never signs, broadcasts, requests a video, or needs wallet credentials.
 if (process.env.STELLAR_RPC_URL) {
-  const policy = {
-    channel,
-    funder,
-    recipient,
-    commitmentKey,
-    rpcUrl: process.env.STELLAR_RPC_URL,
-    capUnits: 1n,
-  };
-  const state = await inspectFundedChannel(policy);
-  const withdrawn = await readWithdrawnUnits(policy);
-  console.log(
-    "Current open channel: pinned WASM, native USDC and participants verified.",
-  );
-  console.log("Balance (base units):", state.balance.toString());
-  console.log("Settled (base units):", withdrawn.toString());
-  console.log("Observed ledger:", state.currentLedger);
+  for (const item of [
+    {
+      channel,
+      commitmentKey,
+      capUnits: 1000000n,
+      rateUnitsPerMillisecond: 10n,
+    },
+    {
+      channel: organisationChannel,
+      commitmentKey: organisationCommitmentKey,
+      capUnits: 9500000n,
+      rateUnitsPerMillisecond: 400n,
+    },
+  ]) {
+    const policy = {
+      ...item,
+      funder,
+      recipient,
+      rpcUrl: process.env.STELLAR_RPC_URL,
+    };
+    const state = await inspectFundedChannel(policy);
+    const withdrawn = await readWithdrawnUnits(policy);
+    console.log(
+      "Current open channel: pinned WASM, native USDC and participants verified.",
+      item.channel,
+    );
+    console.log("Balance (base units):", state.balance.toString());
+    console.log("Settled (base units):", withdrawn.toString());
+    console.log("Observed ledger:", state.currentLedger);
+  }
 }
 console.log("Mainnet evidence verified without any payment or private key.");
