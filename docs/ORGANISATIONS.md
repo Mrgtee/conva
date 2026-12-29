@@ -7,6 +7,13 @@ Conva offers two access models:
 
 Open [/sessions](https://conva-ten.vercel.app/sessions) to manage codes, prepare funding and open the signing workspace. Codes are bearer credentials: share privately, not in public links or repositories. The founder's existing pilot rate is 0.001 USDC per generated second; organisation-funded pilot rate is 0.04 USDC per generated second. Signed vouchers authorize cumulative amounts on the organisation's own channel. They are not automatically settled on-chain.
 
+## Register or recover an organisation
+
+1. Open the Sessions page on a desktop browser with the [Varial/Freighter browser extension](https://varialwallet.com/) installed and unlocked. Select Stellar Mainnet. Ordinary mobile browsers do not provide the wallet extension interface; viewers can still use access codes on mobile and tablet.
+2. For a new public registration, hold at least 0.50 native Stellar USDC in your wallet. Enter your organisation name and choose **Create or recover organisation code**.
+3. Approve the wallet connection, then sign the ownership message. This is not a transaction and does not transfer funds.
+4. Save the private admin code and continue to funding. If registration is interrupted, repeat the ownership check using the same wallet to recover its code. If your wallet is missing, locked, on the wrong network or has insufficient authorised USDC, Conva displays recovery instructions beside the registration button.
+
 ## Controlled pilot and provider credits
 
 Enable `CONVA_ORGANISATIONS_ENABLED=1` only in the intended Vercel production environment after approving the 1 USDC deposit limit, organisation rate, provider budget and contract risk. Keep this disabled in preview. Founder invitation is supported. If CONVA_SELF_SERVICE_ENABLED=1 is additionally enabled, a limited three-wallet public pilot uses SEP-53 wallet ownership proof and a verified balance of at least 0.50 USDC before registration. This is not unrestricted consumer deposits; no transaction is sent during registration. The upstream channel is experimental and unaudited.

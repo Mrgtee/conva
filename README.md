@@ -50,7 +50,7 @@ Access codes are private, expire, and can be revoked. Do not put a sponsor crede
 
 ### Set up an organisation
 
-1. Open [For organisations](https://conva-ten.vercel.app/sessions) and create or recover the organisation's private admin code using a supported Stellar Mainnet wallet. New public pilot registrations are limited.
+1. Open [For organisations](https://conva-ten.vercel.app/sessions) in a desktop browser with the [Varial/Freighter extension](https://varialwallet.com/) installed and unlocked. Start with at least 0.50 native Stellar USDC, enter your organisation name, connect Mainnet and sign the ownership message to create or recover the private admin code. Registration itself is free; new public pilot registrations are limited. Viewers can use codes on mobile without a wallet.
 2. Connect the wallet, select 0.50–1.00 USDC and review the exact channel deposit, XLM network fee and refund conditions. Sign only if you agree.
 3. Once the channel is confirmed, choose **Invite your team**, enter a label and set a translation limit and expiry. Create a private viewer code.
 4. Staff and visitors enter that code in the signing workspace; they need neither a wallet nor access to the admin code.
