@@ -1,4 +1,4 @@
-import { authorized, hostedLiveService } from "../../../src/api/hosted.ts";
+import { resolveAccess, hostedLiveService } from "../../../src/api/hosted.ts";
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     reader.releaseLock();
   }
   if (process.env.VERCEL || process.env.CONVA_HOSTED === "1") {
-    if (!authorized(token))
+    if (!(await resolveAccess(token).catch(() => null)))
       return Response.json(
         { error: "Operator authorization required" },
         { status: 401 },
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     try {
-      const service = await hostedLiveService();
+      const service = await hostedLiveService(token);
       return Response.json(await service.run(body.id, body.text), {
         headers: { "Cache-Control": "no-store" },
       });
@@ -123,13 +123,13 @@ export async function GET(request: Request) {
       { status: 401 },
     );
   if (process.env.VERCEL || process.env.CONVA_HOSTED === "1") {
-    if (!authorized(token))
+    if (!(await resolveAccess(token).catch(() => null)))
       return Response.json(
         { error: "Operator authorization required" },
         { status: 401 },
       );
     try {
-      return Response.json(await (await hostedLiveService()).status(), {
+      return Response.json(await (await hostedLiveService(token)).status(), {
         headers: { "Cache-Control": "no-store" },
       });
     } catch {

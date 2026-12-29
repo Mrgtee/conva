@@ -1494,3 +1494,105 @@ p {
   max-width: 300px;
   color: var(--ink-soft);
 }
+
+.session-page {
+  max-width: 780px;
+  margin: clamp(46px, 8vw, 96px) auto 90px;
+  display: grid;
+  gap: 22px;
+}
+.session-page h1 {
+  font-size: clamp(36px, 6vw, 64px);
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+}
+.session-intro {
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.session-manager {
+  display: grid;
+  gap: 15px;
+  padding: clamp(20px, 4vw, 32px);
+}
+.session-manager h2 {
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.session-manager p {
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.session-manager label {
+  font-weight: 650;
+  font-size: 14px;
+  display: grid;
+  gap: 6px;
+}
+.session-manager input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.74);
+  padding: 13px;
+  color: var(--ink);
+}
+.session-manager .primary,
+.session-manager .secondary {
+  justify-self: start;
+}
+.session-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.session-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.session-address {
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 13px;
+}
+.issued-code,
+.funding-review {
+  display: grid;
+  gap: 11px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.funding-review dl {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 2fr;
+  gap: 10px;
+  line-height: 1.5;
+  margin: 0;
+}
+.funding-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.session-manager .checkline {
+  display: flex;
+  align-items: flex-start;
+}
+@media (max-width: 520px) {
+  .session-fields {
+    grid-template-columns: 1fr;
+  }
+  .funding-review dl {
+    grid-template-columns: 1fr;
+  }
+  .session-manager .primary,
+  .session-manager .secondary {
+    width: 100%;
+    justify-content: center;
+  }
+}

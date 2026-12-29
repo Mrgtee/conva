@@ -55,6 +55,9 @@ export default function Home() {
   const [livePending, setLivePending] = useState(0);
   const [cumulative, setCumulative] = useState("0");
   const [capUnits, setCapUnits] = useState("");
+  const [rate, setRate] = useState("10");
+  const [maxTextLength, setMaxTextLength] = useState(300);
+  const [inviteRemaining, setInviteRemaining] = useState<number | undefined>();
   const [sessionConnected, setSessionConnected] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [channel, setChannel] = useState("");
@@ -65,6 +68,11 @@ export default function Home() {
   const video = useRef<HTMLVideoElement | null>(null);
   const [micAvailable, setMicAvailable] = useState(false);
   useEffect(() => {
+    const transfer = sessionStorage.getItem("conva:transfer-session");
+    if (transfer) {
+      setRelayToken(transfer);
+      sessionStorage.removeItem("conva:transfer-session");
+    }
     const w = window as BrowserWithSpeech;
     setMicAvailable(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
     return () => {
@@ -94,6 +102,9 @@ export default function Home() {
           settledUnits?: string;
           capUnits?: string;
           recoveryRequired?: boolean;
+          rateUnitsPerMillisecond?: string;
+          inviteRemaining?: number;
+          maxTextLength?: number;
         };
         if (
           data.channel &&
@@ -101,6 +112,13 @@ export default function Home() {
           /^\d+$/.test(data.settledUnits ?? "")
         ) {
           setChannel(data.channel);
+          setRate(
+            /^\d+$/.test(data.rateUnitsPerMillisecond ?? "")
+              ? data.rateUnitsPerMillisecond!
+              : "10",
+          );
+          setInviteRemaining(data.inviteRemaining);
+          setMaxTextLength(data.maxTextLength === 100 ? 100 : 300);
           setSessionConnected(true);
           setCumulative(data.cumulativeUnits!);
           if (/^\d+$/.test(data.capUnits ?? "")) setCapUnits(data.capUnits!);
@@ -157,9 +175,9 @@ export default function Home() {
       }
       const parts: string[] = [];
       let rest = final;
-      while (rest.length > 300) {
-        const at = rest.lastIndexOf(" ", 300);
-        const split = at > 0 ? at : 300;
+      while (rest.length > maxTextLength) {
+        const at = rest.lastIndexOf(" ", maxTextLength);
+        const split = at > 0 ? at : maxTextLength;
         parts.push(rest.slice(0, split).trim());
         rest = rest.slice(split).trimStart();
       }
@@ -360,6 +378,7 @@ export default function Home() {
           <a href="#workspace">Workspace</a>
           <a href="#how-it-works">How it works</a>
           <a href="#about">About</a>
+          <a href="/sessions">Organisations</a>
         </nav>
         <a href="#workspace" className="nav-action">
           Open workspace <span aria-hidden="true">↗</span>
@@ -682,7 +701,11 @@ export default function Home() {
                 </div>
                 <p>
                   Use your organisation’s session token to enable signed video.
-                  Viewers do not need a wallet.
+                  Viewers do not need a wallet.{" "}
+                  <a className="text-link" href="/sessions">
+                    Manage or create access codes
+                  </a>
+                  .
                 </p>
                 <label htmlFor="operator-token">Session token</label>
                 <input
@@ -697,6 +720,9 @@ export default function Home() {
                     setChannel("");
                     setCumulative("0");
                     setCapUnits("");
+                    setRate("10");
+                    setMaxTextLength(300);
+                    setInviteRemaining(undefined);
                     setSettled(false);
                     setLiveConsent(false);
                   }}
@@ -712,7 +738,8 @@ export default function Home() {
                   />
                   <span>
                     I authorize sending finalized utterances to Signapse and
-                    signing metered payments at 0.001 USDC per signed second,
+                    signing metered payments at{" "}
+                    {formatUsdc(BigInt(rate) * 1000n)} USDC per signed second,
                     within the sponsor’s session cap. Provider credits may be
                     used separately.
                   </span>
@@ -839,6 +866,11 @@ export default function Home() {
                   <span>Authorized</span>
                   <span>{formatUsdc(BigInt(capUnits))} USDC cap</span>
                 </div>
+              )}
+              {typeof inviteRemaining === "number" && (
+                <p className="small">
+                  {inviteRemaining} new translations remaining on this code.
+                </p>
               )}
               <div className="meter" aria-label="Session usage">
                 <span style={{ width: `${liveMode ? progress : 0}%` }} />

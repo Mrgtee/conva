@@ -48,6 +48,8 @@ Open **http://localhost:3000**. The local Fastify API runs at port 3001. Choose 
 
 To enable **Live signing**, configure the server-side credentials and the funded Stellar channel according to [live signing setup](docs/LIVE_SIGNING.md). Enter the dedicated operator session token in Conva and consent to signing and metered payment. Keep wallet keys, provider credentials and the payment database outside Git. The operator controls spending and provider credit limits; never enter a wallet private key into the browser.
 
+The [organisation guide](docs/ORGANISATIONS.md) covers limited team access codes, wallet-funded pilot channels, metered rates and closing/refund.
+
 The [deployment guide](docs/VERCEL_DEPLOYMENT.md) explains how to deploy the complete service on Vercel with Supabase-backed payment state.
 
 ## Stellar Mainnet evidence
