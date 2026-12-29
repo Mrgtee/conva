@@ -132,9 +132,25 @@ A new English request, “Where is the nearest train station?”, was sent to th
 Receipt SHA-256: `7b4d849a57de30b9ee4cc077cc1da5f06a63456f8ae375d071a341a0fdeebb1a`.
 Generated media SHA-256: `191388bb3497968af35b5eb91d9e571497be77c05f4baa8e05f9a6dc3da1392c`.
 
-These are observed results from one real generation, not a general latency or translation-quality benchmark. The organisation and founder have independent channel state. The ten-request shared provider budget remains intentionally limited; contact the team for available evaluation access.
+### Public self-service wallet verification: 29 December 2026
 
-After installing dependencies, independently verify the exact successful funding and settlement transactions for both channels, amounts, asset issuer, participants and vendored WASM hash using:
+A separate organisation registered through the public website using a real Varial browser wallet, signed a SEP-53 ownership challenge, reviewed a funding transaction and personally approved it in the wallet. The funded dashboard was active; a scoped viewer code was issued, verified and revoked. This tested the public registration and wallet interface rather than only an operator-provisioned organisation.
+
+| Resource                              | Proof                                                                                                                       |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Self-service organisation channel     | [CAZWR3BB…ZOI3Q](https://stellar.expert/explorer/public/contract/CAZWR3BBTITRRGR36GBG33QXEWFGRSG5OU64365YS7YAPSHTZ7QZOI3Q)  |
+| 0.50 USDC funding, ledger 66251006    | [e59d6c06…f4c7](https://stellar.expert/explorer/public/tx/e59d6c067c36d59ed6e57db6f1e0c11d4166138c230728d9ffd424b821f9f4c7) |
+| 0.06 USDC settlement, ledger 66251332 | [f3030ce8…640e](https://stellar.expert/explorer/public/tx/f3030ce875500ff5a3e21dc1db5ccaa99aac237f0ab474ff3ee87246909b640e) |
+
+“Please take a seat” returned an actual 1920 × 1080 generated BSL clip lasting 1.500 seconds after approximately 17 seconds. A 600,000-base-unit voucher was accepted at the pilot rate of 0.04 USDC per second, then settled on Mainnet. On-chain balance and hosted meter both showed 0.44 USDC remaining.
+
+Receipt SHA-256: `3d503bf28d7af5d96188940173c3c978b7b001052e521e64e29f720998bf2273`.
+
+Generated media SHA-256: `a2147fb930c820c12f1a9e3426e59ee33cc4c6668554c03df378fc98951ba8a7`.
+
+These are observed individual generations, not a general latency or translation-quality benchmark. Each organisation and the founder has independent channel state. The ten-request shared provider budget remains intentionally limited; contact the team for available evaluation access.
+
+After installing dependencies, independently verify the exact successful funding and settlement transactions for all three channels, amounts, asset issuer, participants and vendored WASM hash using:
 
 ```bash
 npm run verify:mainnet

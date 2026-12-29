@@ -18,6 +18,12 @@ const organisationChannel =
   "CBI5QOXRRNF2I5KAUVVDQYVPHJPUIPOLUTJNY4AU2XUP4I6FPGPPD5PR";
 const organisationCommitmentKey =
   "GCLVDBAJICBFPT7OKHJGMUWWUBVXF6WNKLL3H4Q5BFZYL3GG6SE2PKG7";
+const selfServiceChannel =
+  "CAZWR3BBTITRRGR36GBG33QXEWFGRSG5OU64365YS7YAPSHTZ7QZOI3Q";
+const selfServiceFunder =
+  "GBZPWAAJ5V2QJFMFWQT4ZPVFRVWQU4GRHBJINZ43LT6S3IDSUEIJHZUL";
+const selfServiceCommitmentKey =
+  "GCBEW5XSYHNSZRUR2W34LAZLFWVAA6U7RSTCLAD6B3YAZHFSAXFNOAFA";
 
 type Transfer = {
   type: string;
@@ -76,6 +82,20 @@ const expected = [
     to: recipient,
     amount: "0.1200000",
   },
+  {
+    label: "Self-service organisation funding",
+    hash: "e59d6c067c36d59ed6e57db6f1e0c11d4166138c230728d9ffd424b821f9f4c7",
+    from: selfServiceFunder,
+    to: selfServiceChannel,
+    amount: "0.5000000",
+  },
+  {
+    label: "Self-service organisation partial settlement",
+    hash: "f3030ce875500ff5a3e21dc1db5ccaa99aac237f0ab474ff3ee87246909b640e",
+    from: selfServiceChannel,
+    to: recipient,
+    amount: "0.0600000",
+  },
 ];
 const wasmHash = createHash("sha256")
   .update(
@@ -125,20 +145,28 @@ if (process.env.STELLAR_RPC_URL) {
   for (const item of [
     {
       channel,
+      funder,
       commitmentKey,
       capUnits: 1000000n,
       rateUnitsPerMillisecond: 10n,
     },
     {
       channel: organisationChannel,
+      funder,
       commitmentKey: organisationCommitmentKey,
       capUnits: 9500000n,
+      rateUnitsPerMillisecond: 400n,
+    },
+    {
+      channel: selfServiceChannel,
+      funder: selfServiceFunder,
+      commitmentKey: selfServiceCommitmentKey,
+      capUnits: 5000000n,
       rateUnitsPerMillisecond: 400n,
     },
   ]) {
     const policy = {
       ...item,
-      funder,
       recipient,
       rpcUrl: process.env.STELLAR_RPC_URL,
     };
