@@ -24,6 +24,7 @@ import {
   verifySignedOrganisation,
   prepareOrganisation,
   ORG_DEPOSIT,
+  ORG_OPEN_MAX_FEE,
   ORG_RATE,
 } from "../src/stellar/organisations.ts";
 import {
@@ -117,6 +118,7 @@ test("organisation funding prepares the chosen amount once and preserves the app
   const funder = Keypair.random().publicKey();
   const { token } = await issueOrg(store, "Funded reception");
   let simulations = 0;
+  let simulatedFee: bigint | undefined;
   const server = {
     async getNetwork() {
       return { passphrase: Networks.PUBLIC };
@@ -136,7 +138,7 @@ test("organisation funding prepares the chosen amount once and preserves the app
     },
     async prepareTransaction(tx: unknown) {
       simulations++;
-      return tx;
+      return simulatedFee === undefined ? tx : { fee: simulatedFee.toString() };
     },
   } as unknown as rpc.Server;
   const config = {
@@ -151,6 +153,14 @@ test("organisation funding prepares the chosen amount once and preserves the app
     /insufficient/,
   );
   assert.equal(simulations, 0);
+  simulatedFee = ORG_OPEN_MAX_FEE + 1n;
+  await assert.rejects(
+    prepareOrganisation(config, token, funder, "0.95"),
+    /fee exceeds/,
+  );
+  assert.equal(((await readAccess(store, token)) as Org).status, "invited");
+  simulatedFee = undefined;
+  simulations = 0;
   const plan = await prepareOrganisation(config, token, funder, "0.95");
   assert.equal(plan.status, "prepared");
   assert.equal(plan.capUnits, "9500000");

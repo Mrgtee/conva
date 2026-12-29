@@ -29,7 +29,8 @@ import {
 export const ORG_DEPOSIT = MAX_ORGANISATION_DEPOSIT;
 export const ORG_RATE = 400n; // 0.04 USDC per generated second
 export const ORG_REFUND_LEDGERS = 17280;
-const MAX_FEE = 1000000n; // 0.1 XLM; wallet displays exact simulated fee
+export const ORG_OPEN_MAX_FEE = 2000000n; // 0.20 XLM, includes Soroban resource fee
+const MAX_EXIT_FEE = 1000000n; // 0.10 XLM
 
 export function organisationCommitment(secret: string, nonce: string) {
   if (secret.length < 32 || !/^[a-f0-9]{64}$/.test(nonce))
@@ -140,7 +141,8 @@ export async function prepareOrganisation(
   const account = await config.server.getAccount(funder);
   const feeStats = await config.server.getFeeStats();
   const fee = BigInt(feeStats.sorobanInclusionFee.p95);
-  if (fee > MAX_FEE) throw new Error("Network fee exceeds the pilot limit");
+  if (fee > ORG_OPEN_MAX_FEE)
+    throw new Error("Network fee exceeds the pilot limit");
   const draft = new TransactionBuilder(account, {
     fee: (fee > 100n ? fee : 100n).toString(),
     networkPassphrase: Networks.PUBLIC,
@@ -157,7 +159,7 @@ export async function prepareOrganisation(
     .setTimeout(300)
     .build();
   const transaction = await config.server.prepareTransaction(draft);
-  if (BigInt(transaction.fee) > MAX_FEE)
+  if (BigInt(transaction.fee) > ORG_OPEN_MAX_FEE)
     throw new Error("Network fee exceeds the pilot limit");
   const allocated = await config.store.update(
     "conva:org:funding-slots",
@@ -422,7 +424,7 @@ export async function prepareExit(
   const account = await config.server.getAccount(r.funder);
   const fees = await config.server.getFeeStats();
   const fee = BigInt(fees.sorobanInclusionFee.p95);
-  if (fee > MAX_FEE) throw new Error("Network fee exceeds cap");
+  if (fee > MAX_EXIT_FEE) throw new Error("Network fee exceeds cap");
   const tx = await config.server.prepareTransaction(
     new TransactionBuilder(account, {
       fee: (fee > 100n ? fee : 100n).toString(),
@@ -432,7 +434,7 @@ export async function prepareExit(
       .setTimeout(300)
       .build(),
   );
-  if (BigInt(tx.fee) > MAX_FEE) throw new Error("Network fee exceeds cap");
+  if (BigInt(tx.fee) > MAX_EXIT_FEE) throw new Error("Network fee exceeds cap");
   const plan: ExitPlan = {
     method,
     status: "prepared",

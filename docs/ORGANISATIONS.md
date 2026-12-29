@@ -3,7 +3,7 @@
 Conva offers two access models:
 
 - **Sponsored viewer:** a founder or active organisation issues a private, expiring viewer code with 1–10 new translations. The viewer does not need a wallet. The sponsor's existing channel pays at that session's metered rate. A code can be revoked by its issuing owner.
-- **Organisation pilot:** an approved organisation receives its own onboarding code. It connects a Stellar Mainnet wallet using the Varial (formerly Freighter) extension, selects a 0.50–1.00 USDC deposit, checks the exact amount and simulated XLM fee, and signs the Soroban funding transaction. Conva verifies the exact signed transaction and confirms the contract, participants, asset and pinned WASM on Mainnet before enabling signing. It never receives the funder's private key.
+- **Organisation pilot:** an approved organisation receives its own onboarding code. It connects a Stellar Mainnet wallet using the Varial (formerly Freighter) extension, selects a 0.50–1.00 USDC deposit, checks the exact amount and simulated XLM fee (up to 0.20 XLM for opening), and signs the Soroban funding transaction. Conva verifies the exact signed transaction and confirms the contract, participants, asset and pinned WASM on Mainnet before enabling signing. It never receives the funder's private key.
 
 Open [/sessions](https://conva-ten.vercel.app/sessions) to manage codes, prepare funding and open the signing workspace. Codes are bearer credentials: share privately, not in public links or repositories. The founder's existing pilot rate is 0.001 USDC per generated second; organisation-funded pilot rate is 0.04 USDC per generated second. Signed vouchers authorize cumulative amounts on the organisation's own channel. They are not automatically settled on-chain.
 
