@@ -12,8 +12,8 @@ if ((await server.getNetwork()).passphrase !== Networks.PUBLIC)
   throw new Error("Expected Mainnet");
 const asset = new Asset("USDC", USDC_ISSUER);
 const [funderBalance, recipientBalance, state] = await Promise.all([
-  server.getSACBalance(funder, asset, Networks.PUBLIC),
-  server.getSACBalance(recipient, asset, Networks.PUBLIC),
+  server.getTrustline(funder, asset),
+  server.getTrustline(recipient, asset),
   getChannelState({ channel, rpcUrl, network: "stellar:pubnet" }),
 ]);
 console.log(
@@ -23,8 +23,10 @@ console.log(
       channel,
       funder,
       recipient,
-      funderBalance: funderBalance.balanceEntry ?? null,
-      recipientBalance: recipientBalance.balanceEntry ?? null,
+      funderBalanceUnits: funderBalance.balance().toString(),
+      funderTrustlineLimitUnits: funderBalance.limit().toString(),
+      recipientBalanceUnits: recipientBalance.balance().toString(),
+      recipientTrustlineLimitUnits: recipientBalance.limit().toString(),
       channelBalanceUnits: state.balance.toString(),
       closedAtLedger: state.closeEffectiveAtLedger,
       observedLedger: state.currentLedger,

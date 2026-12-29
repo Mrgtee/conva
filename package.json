@@ -16,7 +16,8 @@
     "format:check": "prettier --check app src tests scripts",
     "api": "node --experimental-strip-types scripts/api.ts",
     "test:ui": "node scripts/test-ui.mjs",
-    "local": "node scripts/local.mjs"
+    "local": "node scripts/local.mjs",
+    "verify:mainnet": "node --experimental-strip-types scripts/verify-mainnet.ts"
   },
   "dependencies": {
     "@fastify/websocket": "11.3.8",
