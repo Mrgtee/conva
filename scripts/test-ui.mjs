@@ -384,22 +384,49 @@ try {
       body: JSON.stringify(response),
     });
   });
+  let preparedCount = 0;
   await fixture.route("**/api/session", async (route) => {
     assert.equal(
       route.request().headers()["x-conva-operator-token"],
       fixtureToken,
     );
-    assert.equal(route.request().method(), "GET");
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
+    let response;
+    if (route.request().method() === "GET") {
+      response = {
         role: "organisation",
         label: "University reception",
         orgStatus: "invited",
         organisationFundingEnabled: true,
         plan: { status: "invited", funder: walletAddress },
-      }),
+      };
+    } else {
+      const body = route.request().postDataJSON();
+      assert.equal(
+        body.action,
+        "prepare",
+        "The test must not submit a transaction",
+      );
+      assert.equal(body.funder, walletAddress);
+      assert.equal(Number(body.deposit), 1);
+      preparedCount++;
+      response = {
+        status: "prepared",
+        funder: walletAddress,
+        capUnits: "10000000",
+        feeStroops: "1285128",
+        hash: "fixture-hash",
+        xdr: "fixture-xdr",
+        network: publicNetwork,
+        recipient: walletAddress,
+        refundWaitingLedgers: 17280,
+        expires:
+          Math.floor(Date.now() / 1000) + (preparedCount === 1 ? 3 : 300),
+      };
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(response),
     });
   });
   await fixture.goto(base + "/sessions");
@@ -453,7 +480,37 @@ try {
   );
   await fixture
     .getByRole("button", { name: "Prepare funding transaction" })
-    .waitFor();
+    .click();
+  await fixture.getByRole("heading", { name: "Review funding" }).waitFor();
+  await fixture.getByText(/Proposal expires in/).waitFor();
+  const consent = fixture.getByRole("checkbox", {
+    name: /experimental channel risk/,
+  });
+  await consent.check();
+  assert.equal(
+    await fixture
+      .getByRole("button", { name: "Sign and submit funding" })
+      .isEnabled(),
+    true,
+  );
+  await fixture.getByText(/This proposal expired/).waitFor({ timeout: 8000 });
+  assert.equal(
+    await fixture
+      .getByRole("button", { name: "Sign and submit funding" })
+      .isDisabled(),
+    true,
+  );
+  await fixture
+    .getByRole("button", { name: "Prepare fresh funding transaction" })
+    .click();
+  await fixture.getByText(/Proposal expires in/).waitFor();
+  assert.equal(
+    await fixture
+      .getByRole("button", { name: "Sign and submit funding" })
+      .isDisabled(),
+    true,
+  );
+  assert.equal(preparedCount, 2);
   assert.ok(
     await fixture.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

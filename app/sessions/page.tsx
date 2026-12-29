@@ -86,6 +86,21 @@ export default function Sessions() {
     ),
     [wallet, setWallet] = useState(""),
     [consent, setConsent] = useState(false);
+  const [clock, setClock] = useState(0);
+  const [submissionUncertain, setSubmissionUncertain] = useState(false);
+  useEffect(() => {
+    if (plan?.status !== "prepared") return;
+    const updateClock = () => setClock(Math.floor(Date.now() / 1000));
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
+  }, [plan?.status, plan?.expires]);
+  const secondsRemaining = plan?.expires
+    ? Math.max(0, plan.expires - clock)
+    : 0;
+  const planExpired =
+    plan?.status === "prepared" &&
+    (!plan.expires || (clock > 0 && secondsRemaining === 0));
   async function api(action?: Record<string, unknown>, accessCode = token) {
     const response = await fetch("/api/session", {
       method: action ? "POST" : "GET",
@@ -120,6 +135,7 @@ export default function Sessions() {
     await perform(async () => {
       const s = (await api()) as Session;
       setConsent(false);
+      setSubmissionUncertain(false);
       setSession(s);
       setPlan(s.plan ?? null);
       setDeposit(
@@ -214,6 +230,7 @@ export default function Sessions() {
           : "1.00",
       );
       setConsent(false);
+      setSubmissionUncertain(false);
       setMessage(
         "Your organisation is connected. Copy your private admin code, then continue to funding.",
       );
@@ -242,10 +259,16 @@ export default function Sessions() {
   }
   async function prepare() {
     await perform(async () => {
+      if (submissionUncertain)
+        throw new Error(
+          "Check the previous funding submission before preparing another.",
+        );
       parseOrganisationDeposit(deposit);
+      setMessage("Preparing the exact Mainnet funding transaction…");
       const p = await api({ action: "prepare", funder: wallet, deposit });
       if (p.capUnits) setDeposit(formatUsdc(BigInt(p.capUnits)));
       setPlan(p);
+      setClock(Math.floor(Date.now() / 1000));
       setConsent(false);
       setMessage(
         "Review the exact deposit, recipient and network fee. Nothing has been sent.",
@@ -256,6 +279,17 @@ export default function Sessions() {
     await perform(async () => {
       if (!plan?.xdr || !plan.network || !consent)
         throw new Error("Review and accept the funding proposal first.");
+      if (submissionUncertain)
+        throw new Error(
+          "Check your previous funding submission before retrying.",
+        );
+      if (!plan.expires || plan.expires <= Date.now() / 1000)
+        throw new Error(
+          "This funding proposal expired. Prepare a fresh transaction.",
+        );
+      setMessage(
+        "Review and approve the exact funding transaction in your wallet.",
+      );
       const { signTransaction } = await import("@stellar/varial-sdk");
       const r = await within(
         signTransaction(plan.xdr, {
@@ -267,8 +301,15 @@ export default function Sessions() {
       );
       if (r.error || !r.signedTxXdr)
         throw new Error("Transaction not signed. No payment submitted.");
+      if (plan.expires <= Date.now() / 1000)
+        throw new Error(
+          "The funding proposal expired while signing. Nothing was submitted. Prepare a fresh transaction.",
+        );
+      setMessage("Submitting your approved transaction. Do not sign again.");
+      setSubmissionUncertain(true);
       const next = await api({ action: "submit", signedXdr: r.signedTxXdr });
       setPlan(next);
+      setSubmissionUncertain(false);
       setMessage(
         next.status === "active"
           ? "Your funded organisation session is active."
@@ -284,9 +325,15 @@ export default function Sessions() {
     await perform(async () => {
       const next = await api({ action: "confirm" });
       setPlan(next);
+      setConsent(false);
+      setSubmissionUncertain(false);
       if (next.status === "active") {
         setSession(await api());
         setMessage("Your funded organisation session is active.");
+      } else if (next.status === "prepared") {
+        setMessage(
+          "Funding has not been submitted. Review the proposal before signing.",
+        );
       } else
         setMessage(
           "Funding status: " +
@@ -491,6 +538,7 @@ export default function Sessions() {
               setIssued("");
               setWallet("");
               setConsent(false);
+              setSubmissionUncertain(false);
               setExitPlan(null);
               setExitConsent(false);
             }}
@@ -534,7 +582,9 @@ export default function Sessions() {
                       ? "Viewer access"
                       : "Organisation")}
               </strong>
-              <span className="pill">{session.orgStatus ?? session.role}</span>
+              <span className="pill">
+                {plan?.status ?? session.orgStatus ?? session.role}
+              </span>
               {session.channel && (
                 <a
                   className="explorer-link"
@@ -749,35 +799,57 @@ export default function Sessions() {
                       : "Connect Stellar wallet"}
                 </button>
                 {wallet && <p className="session-address">{wallet}</p>}
-                {wallet && plan?.status !== "submitted" && (
-                  <>
-                    <label htmlFor="organisation-deposit">Deposit (USDC)</label>
-                    <input
-                      id="organisation-deposit"
-                      inputMode="decimal"
-                      value={deposit}
-                      disabled={
-                        busy ||
-                        (plan?.status === "prepared" &&
-                          (plan.expires ?? 0) * 1000 > Date.now())
-                      }
-                      onChange={(event) => {
-                        setDeposit(event.target.value);
-                        setConsent(false);
-                      }}
-                    />
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={prepare}
-                    >
-                      Prepare funding transaction
-                    </button>
-                  </>
-                )}
+                {wallet &&
+                  plan?.status !== "submitted" &&
+                  !submissionUncertain && (
+                    <>
+                      <label htmlFor="organisation-deposit">
+                        Deposit (USDC)
+                      </label>
+                      <input
+                        id="organisation-deposit"
+                        inputMode="decimal"
+                        value={deposit}
+                        disabled={
+                          busy || (plan?.status === "prepared" && !planExpired)
+                        }
+                        onChange={(event) => {
+                          setDeposit(event.target.value);
+                          setConsent(false);
+                        }}
+                      />
+                      <button
+                        className="primary"
+                        disabled={
+                          busy || (plan?.status === "prepared" && !planExpired)
+                        }
+                        onClick={prepare}
+                      >
+                        {planExpired
+                          ? "Prepare fresh funding transaction"
+                          : "Prepare funding transaction"}
+                      </button>
+                    </>
+                  )}
                 {plan?.status === "prepared" && (
                   <div className="funding-review">
                     <h3>Review funding</h3>
+                    {planExpired ? (
+                      <p className="signup-feedback signup-error" role="status">
+                        This proposal expired. Prepare a fresh transaction. Do
+                        not sign the expired proposal.
+                      </p>
+                    ) : (
+                      <p className="small">
+                        Proposal expires in{" "}
+                        {clock > 0
+                          ? Math.floor(secondsRemaining / 60) +
+                            ":" +
+                            String(secondsRemaining % 60).padStart(2, "0")
+                          : "about 5 minutes"}
+                        . Verify the amount and fee before signing.
+                      </p>
+                    )}
                     <dl>
                       <dt>Deposit</dt>
                       <dd>{formatUsdc(BigInt(plan.capUnits ?? "0"))} USDC</dd>
@@ -791,7 +863,10 @@ export default function Sessions() {
                     <label className="checkline">
                       <input
                         type="checkbox"
-                        checked={consent}
+                        checked={
+                          consent && !planExpired && !submissionUncertain
+                        }
+                        disabled={busy || planExpired || submissionUncertain}
                         onChange={(e) => setConsent(e.target.checked)}
                       />
                       <span>
@@ -801,14 +876,16 @@ export default function Sessions() {
                     </label>
                     <button
                       className="primary"
-                      disabled={busy || !consent}
+                      disabled={
+                        busy || !consent || planExpired || submissionUncertain
+                      }
                       onClick={sign}
                     >
                       Sign and submit funding
                     </button>
                   </div>
                 )}
-                {plan?.status === "submitted" && (
+                {(plan?.status === "submitted" || submissionUncertain) && (
                   <>
                     <p>
                       Transaction:{" "}
@@ -816,12 +893,12 @@ export default function Sessions() {
                         className="session-address"
                         href={
                           "https://stellar.expert/explorer/public/tx/" +
-                          plan.hash
+                          plan?.hash
                         }
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {plan.hash}
+                        {plan?.hash}
                       </a>
                     </p>
                     <button
