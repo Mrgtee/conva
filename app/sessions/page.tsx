@@ -2,6 +2,11 @@
 import { useEffect, useState } from "react";
 import { formatUsdc } from "../../src/domain/pricing";
 import { parseOrganisationDeposit } from "../../src/domain/organisation-funding";
+import {
+  connectMainnetWallet,
+  signatureText,
+  within,
+} from "../../src/domain/browser-wallet";
 
 type Plan = {
   status: string;
@@ -42,13 +47,27 @@ type Session = {
   plan?: Plan;
 };
 export default function Sessions() {
-  const [publicSignup, setPublicSignup] = useState<boolean | null>(null);
+  const [publicSignup, setPublicSignup] = useState<
+    boolean | "unavailable" | null
+  >(null);
   const [orgLabel, setOrgLabel] = useState("");
+  const [signupMessage, setSignupMessage] = useState(
+    "Registration verifies wallet ownership. It does not charge you.",
+  );
+  const [signupError, setSignupError] = useState(false);
   useEffect(() => {
-    fetch("/api/register", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((r) => setPublicSignup(r.enabled === true))
-      .catch(() => setPublicSignup(null));
+    fetch("/api/register", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw new Error("Registration service unavailable");
+        const result = await r.json();
+        if (typeof result.enabled !== "boolean")
+          throw new Error("Unexpected registration status");
+        setPublicSignup(result.enabled);
+      })
+      .catch(() => setPublicSignup("unavailable"));
   }, []);
   const [deposit, setDeposit] = useState("1.00");
   const [exitPlan, setExitPlan] = useState<ExitPlan | null>(null);
@@ -76,6 +95,7 @@ export default function Sessions() {
       },
       body: action ? JSON.stringify(action) : undefined,
       cache: "no-store",
+      signal: action ? undefined : AbortSignal.timeout(30000),
     });
     const data = await response.json();
     if (!response.ok)
@@ -121,47 +141,70 @@ export default function Sessions() {
     });
   }
   async function registerSelf() {
-    await perform(async () => {
-      const { requestAccess, getNetworkDetails, signMessage } =
-        await import("@stellar/varial-sdk");
-      const wallet = await requestAccess();
-      if (wallet.error || !wallet.address)
-        throw new Error("Connect a Stellar wallet using Varial/Freighter.");
-      const network = await getNetworkDetails();
-      if (
-        network.error ||
-        network.networkPassphrase !==
-          "Public Global Stellar Network ; September 2015"
-      )
-        throw new Error("Switch your wallet to Stellar Mainnet.");
+    if (busy || !orgLabel.trim()) return;
+    setBusy(true);
+    setSignupError(false);
+    try {
+      const { sdk, address, networkPassphrase } =
+        await connectMainnetWallet(setSignupMessage);
       const register = async (body: Record<string, unknown>) => {
         const r = await fetch("/api/register", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(25000),
+          cache: "no-store",
         });
-        const v = await r.json();
-        if (!r.ok) throw new Error(v.error);
+        const v = await r.json().catch(() => null);
+        if (!r.ok || !v)
+          throw new Error(
+            v?.error ?? "Registration service unavailable. Try again.",
+          );
         return v;
       };
+      setSignupMessage("Preparing your wallet ownership check…");
       const challenge = await register({
         action: "challenge",
-        wallet: wallet.address,
-        label: orgLabel,
+        wallet: address,
+        label: orgLabel.trim(),
       });
-      const signed = await signMessage(challenge.message, {
-        address: wallet.address,
-        networkPassphrase: network.networkPassphrase,
-      });
+      if (
+        typeof challenge.message !== "string" ||
+        typeof challenge.challenge !== "string"
+      )
+        throw new Error("Could not prepare wallet verification. Try again.");
+      setSignupMessage(
+        "Approve the ownership message in your wallet. No payment is requested.",
+      );
+      const signed = await within(
+        sdk.signMessage(challenge.message, { address, networkPassphrase }),
+        90000,
+        "Wallet signature timed out. Open your wallet and try again.",
+      );
       if (signed.error || !signed.signedMessage)
-        throw new Error("Wallet ownership verification was cancelled.");
+        throw new Error(
+          signed.error?.message ||
+            "Wallet ownership verification was cancelled. Try again.",
+        );
+      if (signed.signerAddress !== address)
+        throw new Error(
+          "The wallet account changed. Select the intended funding account and try again.",
+        );
+      setSignupMessage(
+        "Verifying your signature and Mainnet USDC eligibility…",
+      );
       const result = await register({
         action: "register",
         challenge: challenge.challenge,
-        signature: signed.signedMessage,
+        signature: signatureText(signed.signedMessage),
       });
+      if (typeof result.token !== "string" || result.token.length < 32)
+        throw new Error(
+          "Registration response was incomplete. Verify your wallet again to recover your code.",
+        );
       setToken(result.token);
-      setWallet(wallet.address);
+      setWallet(address);
+      setSignupMessage("Admin code created. Connecting your organisation…");
       const connected = (await api(undefined, result.token)) as Session;
       setSession(connected);
       setPlan(connected.plan ?? null);
@@ -172,27 +215,25 @@ export default function Sessions() {
       );
       setConsent(false);
       setMessage(
-        "Your organisation is connected. Copy your private admin code, then use the funding section below to choose a budget.",
+        "Your organisation is connected. Copy your private admin code, then continue to funding.",
       );
-    });
+    } catch (error) {
+      setSignupError(true);
+      setSignupMessage(
+        error instanceof Error && error.name === "TimeoutError"
+          ? "Registration service timed out. Try again to recover your code; no payment was sent."
+          : error instanceof Error
+            ? error.message
+            : "Registration could not be confirmed. Try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
   async function walletConnect() {
     await perform(async () => {
-      const { requestAccess, getNetworkDetails } =
-        await import("@stellar/varial-sdk");
-      const result = await requestAccess();
-      if (result.error || !result.address)
-        throw new Error(
-          "Connect a Stellar wallet using the Freighter/Varial browser extension.",
-        );
-      const network = await getNetworkDetails();
-      if (
-        network.error ||
-        network.networkPassphrase !==
-          "Public Global Stellar Network ; September 2015"
-      )
-        throw new Error("Switch your wallet to Stellar Mainnet.");
-      setWallet(result.address);
+      const { address } = await connectMainnetWallet(setMessage);
+      setWallet(address);
       setConsent(false);
       setMessage(
         "Wallet connected. Review the proposed deposit before signing.",
@@ -216,10 +257,14 @@ export default function Sessions() {
       if (!plan?.xdr || !plan.network || !consent)
         throw new Error("Review and accept the funding proposal first.");
       const { signTransaction } = await import("@stellar/varial-sdk");
-      const r = await signTransaction(plan.xdr, {
-        networkPassphrase: plan.network,
-        address: plan.funder,
-      });
+      const r = await within(
+        signTransaction(plan.xdr, {
+          networkPassphrase: plan.network,
+          address: plan.funder,
+        }),
+        90000,
+        "Wallet signing timed out. No transaction was submitted by Conva.",
+      );
       if (r.error || !r.signedTxXdr)
         throw new Error("Transaction not signed. No payment submitted.");
       const next = await api({ action: "submit", signedXdr: r.signedTxXdr });
@@ -263,10 +308,14 @@ export default function Sessions() {
       if (!exitPlan?.transactionXdr || !exitConsent)
         throw new Error("Review the transaction first.");
       const { signTransaction } = await import("@stellar/varial-sdk");
-      const r = await signTransaction(exitPlan.transactionXdr, {
-        networkPassphrase: exitPlan.network,
-        address: exitPlan.funder,
-      });
+      const r = await within(
+        signTransaction(exitPlan.transactionXdr, {
+          networkPassphrase: exitPlan.network,
+          address: exitPlan.funder,
+        }),
+        90000,
+        "Wallet signing timed out. No transaction was submitted by Conva.",
+      );
       if (r.error || !r.signedTxXdr) throw new Error("Transaction not signed.");
       setExitPlan(
         await api({ action: "submit_exit", signedXdr: r.signedTxXdr }),
@@ -351,6 +400,12 @@ export default function Sessions() {
                 can use a code supplied by their organisation.
               </p>
             )}
+            {publicSignup === "unavailable" && (
+              <p className="notice">
+                Could not check registration availability. Refresh the page to
+                retry, or use your existing code below.
+              </p>
+            )}
             {publicSignup === null && (
               <p className="small">
                 Checking registration availability. Existing access codes can
@@ -360,14 +415,28 @@ export default function Sessions() {
           </div>
         )}
         <div className="card session-manager" id="connect-session">
-          {publicSignup && !session && (
-            <div className="issued-code">
+          {publicSignup === true && !session && (
+            <form
+              className="issued-code signup-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void registerSelf();
+              }}
+              aria-busy={busy}
+            >
               <h2>Create or recover an organisation</h2>
               <p>
-                First, you'll need a Varial (formerly Freighter) browser wallet
-                on Stellar Mainnet with at least 0.50 USDC and XLM for the
-                network fee. Create your private admin code by verifying wallet
-                ownership. No payment is made during registration.
+                Use a desktop browser with the{" "}
+                <a
+                  href="https://varialwallet.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Varial (formerly Freighter) wallet extension
+                </a>{" "}
+                installed and unlocked. New organisations need at least 0.50
+                USDC on Stellar Mainnet and XLM for subsequent funding fees.
+                Staff and visitors do not need a wallet.
               </p>
               <label htmlFor="new-org-label">Organisation name</label>
               <input
@@ -375,20 +444,34 @@ export default function Sessions() {
                 value={orgLabel}
                 maxLength={80}
                 onChange={(e) => setOrgLabel(e.target.value)}
-                placeholder="Organisation name"
+                placeholder="e.g. University reception"
+                disabled={busy}
+                required
+                aria-describedby="signup-status"
               />
+              <p
+                id="signup-status"
+                role="status"
+                aria-live="polite"
+                className={`signup-feedback ${signupError ? "signup-error" : ""}`}
+              >
+                {signupMessage}
+              </p>
               <button
                 className="primary"
                 disabled={busy || !orgLabel.trim()}
-                onClick={registerSelf}
+                type="submit"
               >
-                Create or recover organisation code
+                {busy
+                  ? "Verifying wallet…"
+                  : "Create or recover organisation code"}
               </button>
               <p className="small">
-                After registration, save your admin code and review funding. You
-                can recover the same code by verifying your wallet again.
+                Save your private admin code after registration. You can recover
+                the same code by verifying the same wallet again. Funding is a
+                separate step.
               </p>
-            </div>
+            </form>
           )}
           <h2>Already have a code?</h2>
           <p>
@@ -400,6 +483,7 @@ export default function Sessions() {
             id="manage-token"
             type="password"
             value={token}
+            disabled={busy}
             onChange={(e) => {
               setToken(e.target.value);
               setSession(null);
@@ -488,6 +572,7 @@ export default function Sessions() {
         {owner && (
           <div className="card session-manager" id="invite-team">
             <h2>Invite your team</h2>
+            <p className="signup-feedback">{message}</p>
             <p>
               Create a code for a staff member or visitor, choose how many
               translations they can generate and when access expires. They can
@@ -630,6 +715,7 @@ export default function Sessions() {
         {session?.role === "organisation" && session.orgStatus !== "active" && (
           <div className="card session-manager" id="fund-organisation">
             <h2>Fund your organisation</h2>
+            <p className="signup-feedback">{message}</p>
             {!session.organisationFundingEnabled ? (
               <p>
                 New wallet-funded pilot sessions are not enabled. Contact Conva
@@ -656,7 +742,11 @@ export default function Sessions() {
                   disabled={busy || plan?.status === "submitted"}
                   onClick={walletConnect}
                 >
-                  Connect Stellar wallet
+                  {busy
+                    ? "Waiting for wallet or network…"
+                    : wallet
+                      ? "Change Stellar wallet"
+                      : "Connect Stellar wallet"}
                 </button>
                 {wallet && <p className="session-address">{wallet}</p>}
                 {wallet && plan?.status !== "submitted" && (
@@ -750,6 +840,7 @@ export default function Sessions() {
         {session?.role === "organisation" && session.orgStatus === "active" && (
           <div className="card session-manager">
             <h2>Close or recover a channel</h2>
+            <p className="signup-feedback">{message}</p>
             <p>
               Start closure with your funding wallet, wait 17,280 ledgers, then
               reclaim unused USDC after the recipient settles the latest signed

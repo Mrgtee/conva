@@ -286,6 +286,24 @@ test("wallet registration proves SEP-53 ownership and bounds publicly funded pil
       .toString("base64");
     return { ...challenge, signature };
   };
+  const poor = Keypair.random();
+  const poorProof = make(poor);
+  const poorConfig = {
+    ...cfg,
+    server: {
+      async getNetwork() {
+        return { passphrase: Networks.PUBLIC };
+      },
+      async getAssetBalance() {
+        return { balanceEntry: { amount: "4999999", authorized: true } };
+      },
+    } as unknown as rpc.Server,
+  };
+  await assert.rejects(
+    registerWallet(poorConfig, poorProof.challenge, poorProof.signature),
+    /at least 0.50 USDC/,
+  );
+  assert.equal((await store.get("conva:registration:wallets")) ?? null, null);
   const wallet = Keypair.random(),
     proof = make(wallet);
   assert.equal(

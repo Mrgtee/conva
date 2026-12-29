@@ -9,6 +9,14 @@ import type { Store } from "mppx";
 import { accessKey, type Org } from "./access.ts";
 import { MIN_ORGANISATION_DEPOSIT } from "../domain/organisation-funding.ts";
 import { USDC_ISSUER } from "./network.ts";
+export class RegistrationError extends Error {
+  readonly status: number;
+  constructor(message: string, status = 409) {
+    super(message);
+    this.status = status;
+  }
+}
+
 type Challenge = {
   wallet: string;
   label: string;
@@ -27,7 +35,10 @@ export function createRegistrationChallenge(
     /[\x00-\x1f\x7f]/.test(label) ||
     label.length > 80
   )
-    throw new Error("Invalid registration");
+    throw new RegistrationError(
+      "Enter a valid organisation name and Stellar account.",
+      400,
+    );
   const payload: Challenge = {
     wallet,
     label: label.trim(),
@@ -63,7 +74,10 @@ export function verifyRegistrationChallenge(
 ) {
   const parts = challenge.split(".");
   if (parts.length !== 2 || challenge.length > 1500)
-    throw new Error("Invalid challenge");
+    throw new RegistrationError(
+      "Wallet verification is invalid. Start registration again.",
+      400,
+    );
   const [serialized, mac] = parts;
   const expected = createHmac("sha256", secret)
     .update("conva:register:" + serialized)
@@ -71,7 +85,10 @@ export function verifyRegistrationChallenge(
   const a = Buffer.from(mac),
     b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b))
-    throw new Error("Invalid challenge");
+    throw new RegistrationError(
+      "Wallet verification is invalid. Start registration again.",
+      400,
+    );
   const p = JSON.parse(
     Buffer.from(serialized, "base64url").toString("utf8"),
   ) as Challenge;
@@ -80,7 +97,9 @@ export function verifyRegistrationChallenge(
     p.expires > Date.now() + 300000 ||
     !StrKey.isValidEd25519PublicKey(p.wallet)
   )
-    throw new Error("Challenge expired");
+    throw new RegistrationError(
+      "Wallet verification expired. Start registration again.",
+    );
   const sig = /^[a-f0-9]{128}$/i.test(signature)
     ? Buffer.from(signature, "hex")
     : Buffer.from(signature, "base64");
@@ -88,7 +107,10 @@ export function verifyRegistrationChallenge(
     .update("Stellar Signed Message:\n" + registrationMessage(p))
     .digest();
   if (sig.length !== 64 || !Keypair.fromPublicKey(p.wallet).verify(hash, sig))
-    throw new Error("Wallet ownership signature invalid");
+    throw new RegistrationError(
+      "Wallet ownership signature invalid. Use the selected wallet and try again.",
+      401,
+    );
   return p;
 }
 export async function registerWallet(
@@ -103,24 +125,38 @@ export async function registerWallet(
 ) {
   const p = verifyRegistrationChallenge(config.secret, challenge, signature);
   if (p.wallet === config.recipient)
-    throw new Error("Use a separate funding wallet");
+    throw new RegistrationError(
+      "Use a separate funding wallet, not the Conva recipient.",
+    );
   const token = createHmac("sha256", config.secret)
     .update("conva:wallet:admin:v1:" + p.wallet)
     .digest("base64url");
   const existing = (await config.store.get(accessKey(token))) as Org | null;
   if (!existing) {
     if ((await config.server.getNetwork()).passphrase !== Networks.PUBLIC)
-      throw new Error("Wrong network");
-    const balance = await config.server.getAssetBalance(
-      p.wallet,
-      new Asset("USDC", USDC_ISSUER),
-      Networks.PUBLIC,
-    );
+      throw new RegistrationError(
+        "Mainnet verification is temporarily unavailable. Try again.",
+        503,
+      );
+    let balance;
+    try {
+      balance = await config.server.getAssetBalance(
+        p.wallet,
+        new Asset("USDC", USDC_ISSUER),
+        Networks.PUBLIC,
+      );
+    } catch {
+      throw new RegistrationError(
+        "Could not verify your USDC balance. Check that your Stellar Mainnet wallet has an authorised native USDC trustline, then retry.",
+      );
+    }
     if (
       !balance.balanceEntry?.authorized ||
       BigInt(balance.balanceEntry.amount) < MIN_ORGANISATION_DEPOSIT
     )
-      throw new Error("Wallet needs at least 0.50 USDC before registration");
+      throw new RegistrationError(
+        "New organisations need an authorised Stellar Mainnet USDC balance of at least 0.50 USDC. Add USDC to your wallet and try again.",
+      );
   }
   const consumed = await config.store.update(
     "conva:registration:used:" +
@@ -130,7 +166,10 @@ export async function registerWallet(
         ? { op: "noop", result: false }
         : { op: "set", value: true, result: true },
   );
-  if (!consumed) throw new Error("Challenge already used");
+  if (!consumed)
+    throw new RegistrationError(
+      "Wallet verification already used. Start registration again to recover your code.",
+    );
   if (!existing) {
     const claimed = await config.store.update(
       "conva:registration:wallets",
@@ -141,7 +180,10 @@ export async function registerWallet(
         return { op: "set", value: [...wallets, p.wallet], result: true };
       },
     );
-    if (!claimed) throw new Error("Pilot registrations are full");
+    if (!claimed)
+      throw new RegistrationError(
+        "Pilot registrations are full. Existing organisations can still recover their codes.",
+      );
     const record: Org = {
       kind: "organisation",
       label: p.label,

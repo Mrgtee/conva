@@ -2,6 +2,7 @@ import { organisationsEnabled, orgConfig } from "../../../src/api/hosted.ts";
 import {
   createRegistrationChallenge,
   registerWallet,
+  RegistrationError,
 } from "../../../src/stellar/registration.ts";
 export const runtime = "nodejs";
 const reply = (value: unknown, status = 200) =>
@@ -38,7 +39,14 @@ export async function POST(req: Request) {
     } finally {
       reader.releaseLock();
     }
-    const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    let data;
+    try {
+      data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    } catch {
+      return reply({ error: "Invalid registration request" }, 400);
+    }
+    if (!data || typeof data !== "object")
+      return reply({ error: "Invalid registration request" }, 400);
     const config = orgConfig();
     if (
       data.action === "challenge" &&
@@ -57,13 +65,15 @@ export async function POST(req: Request) {
         await registerWallet(config, data.challenge, data.signature),
       );
     return reply({ error: "Invalid registration request" }, 400);
-  } catch {
+  } catch (error) {
+    if (error instanceof RegistrationError)
+      return reply({ error: error.message }, error.status);
     return reply(
       {
         error:
-          "Registration not confirmed. Check wallet ownership, Mainnet USDC balance and pilot availability.",
+          "Registration service temporarily unavailable. Try again to recover your code; no payment was submitted.",
       },
-      409,
+      503,
     );
   }
 }

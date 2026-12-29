@@ -1672,3 +1672,22 @@ p {
     grid-column: 2;
   }
 }
+
+.signup-form a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.signup-feedback {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.signup-feedback.signup-error {
+  color: #8b2727;
+  background: #fff2f0;
+  border-color: #dca6a0;
+}
